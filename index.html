@@ -489,6 +489,7 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #acWho{text-align:center;color:var(--muted);font-size:.85rem}
 @media (max-width:959px){#acBtn{padding:0}#libStore{right:60px}}
 
+
 /* ---- linked playback ---- */
 .linkbox{display:grid;gap:6px}.linkbox input{width:100%}.linkbox div{display:flex;gap:6px}
 .linkbox button,#ytShow{font:600 .8rem var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer}
@@ -498,6 +499,9 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #ytBox.show{left:auto;top:auto;right:12px;bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 #ytShow{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:24}
 </style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#120e1c">
+<link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -3483,6 +3487,13 @@ $('load').addEventListener('click', () => {
   paint(null);
   if (sb) sb.auth.onAuthStateChange((_, session) => paint(session));
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
