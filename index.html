@@ -476,6 +476,27 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 @media (max-width:959px){#acBtn{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));padding:8px 12px}#libStore{right:108px}}
 @media (max-width:560px){.top #libStore{display:none}}
 @media (prefers-reduced-motion:reduce){.afield span{transition:none}}
+
+/* ---- avatar + profile ---- */
+.ava,#acBtn{display:grid;place-items:center;overflow:hidden;border-radius:50%}
+.ava img,#acBtn img{width:100%;height:100%;object-fit:cover}
+#acBtn{width:36px;height:36px;padding:0;flex:none;border:2px solid color-mix(in srgb,var(--accent) 65%,transparent)}
+.initial,#acBtn.initial{background:linear-gradient(135deg,#9d6bff,#c084fc);color:#120e1c;font-weight:700}
+.ava.big{width:76px;height:76px;margin:0 auto;font-size:1.8rem;border:2px solid var(--line)}.ava.big svg{width:36px;height:36px}
+.aphoto{display:flex;justify-content:center;gap:8px}
+#authPop .aname{display:grid;gap:4px;margin:0;font-size:.8rem;color:var(--muted)}
+#authPop .aname input{width:100%;padding:12px;font-size:1rem;color:var(--ink);background:#120e1c;border:1px solid var(--line);border-radius:8px}
+#acWho{text-align:center;color:var(--muted);font-size:.85rem}
+@media (max-width:959px){#acBtn{padding:0}#libStore{right:60px}}
+
+/* ---- linked playback ---- */
+.linkbox{display:grid;gap:6px}.linkbox input{width:100%}.linkbox div{display:flex;gap:6px}
+.linkbox button,#ytShow{font:600 .8rem var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer}
+.srcbadge{display:inline-block;margin-right:6px;padding:0 6px;border:1px solid var(--line);border-radius:6px;font-size:.62rem;font-weight:700}
+#ytBox{position:fixed;left:-9999px;top:0;width:320px;height:200px;z-index:24;border-radius:12px;overflow:hidden}
+#ytBox video{width:100%;height:100%;object-fit:contain;background:#000}
+#ytBox.show{left:auto;top:auto;right:12px;bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+#ytShow{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:24}
 </style>
 </head>
 <body>
@@ -507,7 +528,7 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 <div class="vdim" aria-hidden="true"></div>
 <div class="lights" aria-hidden="true"><div class="beam l"></div><div class="beam r"></div><div class="lamp l"></div><div class="lamp r"></div></div>
 <main>
-<header class="top"><nav aria-label="Panels"><button type="button" data-nav="player" aria-pressed="true">Player</button><button type="button" data-nav="lib" aria-pressed="true">Library</button><button type="button" data-nav="ly" aria-pressed="true">Lyrics</button><button type="button" data-nav="q" aria-pressed="true">Queue</button><button type="button" id="navSet" aria-controls="pop" aria-expanded="false">Load &amp; Sound</button></nav><button type="button" id="acBtn" aria-haspopup="dialog" aria-controls="authPop" aria-expanded="false">Account</button><p class="libhint" id="libStore" aria-live="polite" hidden></p></header>
+<header class="top"><nav aria-label="Panels"><button type="button" data-nav="player" aria-pressed="true">Player</button><button type="button" data-nav="lib" aria-pressed="true">Library</button><button type="button" data-nav="ly" aria-pressed="true">Lyrics</button><button type="button" data-nav="q" aria-pressed="true">Queue</button><button type="button" id="navSet" aria-controls="pop" aria-expanded="false">Load &amp; Sound</button></nav><button type="button" id="acBtn" aria-haspopup="dialog" aria-controls="authPop" aria-expanded="false" aria-label="Account"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></button><p class="libhint" id="libStore" aria-live="polite" hidden></p></header>
   <div class="grid">
     <aside class="panel" id="side" aria-label="Library and queue">
 <div id="libWrap"><div class="pick" id="libBox"><span>Library</span>
@@ -582,7 +603,8 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
   <div class="pop lg" id="pop" role="dialog" aria-label="Load and sound">
     <div class="dhead"><h2>Load &amp; Sound</h2><button type="button" id="dClose" aria-label="Close">✕</button></div>
     <div class="dtabs" role="tablist" aria-label="Load and sound"><button type="button" role="tab" id="tab-tr" aria-controls="tp-tr">Track &amp; Files</button><button type="button" role="tab" id="tab-ly" aria-controls="tp-ly">Lyrics &amp; Whisper</button><button type="button" role="tab" id="tab-so" aria-controls="tp-so">Sound &amp; Backdrop</button></div>
-<div class="form" role="tabpanel" id="tp-tr" aria-labelledby="tab-tr"><div class="row">
+<div class="form" role="tabpanel" id="tp-tr" aria-labelledby="tab-tr"><div class="linkbox"><label for="fLink">Audio, video or YouTube link (optional)</label><input type="url" id="fLink" placeholder="https://" inputmode="url"><div><button type="button" id="linkUse">Use link</button><button type="button" id="linkClear">Clear link</button></div></div>
+<div class="row">
         <label>Song title<input type="text" id="fTitle" value="Your song title"></label>
         <label>Artist<input type="text" id="fArtist" value="Artist name"></label>
         <label>Tags<input type="text" id="fTags" placeholder="Tags" autocomplete="off" autocapitalize="none"><small>Comma-separated. Kept when you save or update.</small></label>
@@ -1081,6 +1103,8 @@ async function renderLibrary() {
     const meta = document.createElement('span'); meta.className = 'libmeta';
     const t = document.createElement('b'); t.textContent = name;
     const sub = document.createElement('small'); sub.textContent = (p.artist ? p.artist + ' · ' : '') + presetNote(p);
+    const how = p.audioBlob ? 'Local' : p.source_url ? (p.source_type === 'youtube' ? 'YT' : p.source_type === 'video' ? 'VID' : 'Link') : '';
+    if (how) { const badge = document.createElement('span'); badge.className = 'srcbadge'; badge.textContent = how; sub.prepend(badge); }
     const line = document.createElement('small'); line.className = 'libstats';
     meta.append(t, sub, line);
     if (p.tags.length) {
@@ -2570,6 +2594,7 @@ function vizAudio() {
   if (van) return true;
   if (vizBroken || vsrc) return false;
   const AC = window.AudioContext || window.webkitAudioContext;
+  if (noCors || ytOn) return false; // capturing these would silence them or do nothing
   if (!AC) { vizBroken = true; return false; }
   try {
     vac = new AC();
@@ -2625,7 +2650,7 @@ function vizFit() {
 new ResizeObserver(() => { if (vizOn) vizFit(); }).observe(vizC);
 function vizRead(t) {
   // real = analyser data; demoOn = synthetic signal (preview timer, or a loaded song when no analyser is available)
-  const real = useAudio && van && !audio.paused, demoOn = !real && (useAudio ? !audio.paused : demo.playing), live = real || demoOn;
+  const real = !ytOn && useAudio && van && !audio.paused, demoOn = !real && (useAudio ? !audio.paused : demo.playing), live = real || demoOn;
   if (real) { van.getByteFrequencyData(vF); van.getByteTimeDomainData(vT); }
   for (let i = 0; i < 64; i++) {
     let v = 0;
@@ -2874,6 +2899,201 @@ let introResolve; const introDone = new Promise(r => { introResolve = r; });
     showIsland('Restored “' + title + '”', 'ok');
   } finally { ac.abort(); }
 })();
+
+// ---- linked playback: direct audio URL or YouTube ----
+let srcUrl = '', srcType = 'local', ytOn = false, noCors = false;
+let linkVid = null, yt = null, ytReady = false, ytApi = null, ytWant = false, ytTime = 0, ytGen = 0, ytTick = 0, ytVol = 1, ytRate = 1;
+const ytId = u => {
+  try {
+    const x = new URL(u), host = x.hostname.replace(/^(www|m|music)\./, '');
+    const id = host === 'youtu.be' ? x.pathname.slice(1).split('/')[0]
+      : host !== 'youtube.com' ? '' : x.pathname === '/watch' ? x.searchParams.get('v') : (x.pathname.match(/^\/shorts\/([^/]+)/) || [])[1];
+    return /^[\w-]{11}$/.test(id || '') ? id : '';
+  } catch (e) { return ''; }
+};
+const pathOf = u => { try { return new URL(u).pathname; } catch (e) { return ''; } }; // no query string or #
+const parseLink = raw => {
+  const u = String(raw || '').trim();
+  if (!/^https?:\/\/\S+$/i.test(u)) return { source_url: '', source_type: 'local' };
+  return { source_url: u, source_type: ytId(u) ? 'youtube' : /\.(mp4|webm|m4v|mov|ogv)$/i.test(pathOf(u)) ? 'video' : 'url' };
+};
+const fire = name => audio.dispatchEvent(new Event(name));
+const note = (text, type = 'info') => { $('msg').textContent = text; showIsland(text, type); };
+
+const ytBox = document.createElement('div'); ytBox.id = 'ytBox';
+ytBox.innerHTML = '<div id="ytMount"></div>';
+const ytShow = document.createElement('button'); ytShow.type = 'button'; ytShow.id = 'ytShow'; ytShow.hidden = true; ytShow.textContent = 'Show video';
+ytShow.addEventListener('click', e => { e.stopPropagation(); ytShow.textContent = ytBox.classList.toggle('show') ? 'Hide video' : 'Show video'; });
+document.body.append(ytBox, ytShow);
+
+const loadYtApi = () => ytApi || (ytApi = new Promise((resolve, reject) => {
+  window.onYouTubeIframeAPIReady = resolve;
+  const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = () => { ytApi = null; tag.remove(); reject(new Error('offline')); };
+  document.head.append(tag);
+}));
+
+// While YouTube plays, the <audio> element answers for it, so the existing controls, lyrics and loop keep working
+const PROXY = {
+  paused: { get: () => !ytWant },
+  ended: { get: () => ytReady && yt.getPlayerState() === 0 },
+  duration: { get: () => (ytReady && yt.getDuration()) || NaN },
+  currentTime: { get: () => (ytReady ? yt.getCurrentTime() || ytTime : ytTime), set: t => { ytTime = +t; if (ytReady) yt.seekTo(ytTime, true); fire('timeupdate'); } },
+  volume: { get: () => ytVol, set: v => { ytVol = +v; if (ytReady) yt.setVolume(ytVol * 100); fire('volumechange'); } },
+  playbackRate: { get: () => ytRate, set: r => { ytRate = +r; if (ytReady) yt.setPlaybackRate(ytRate); fire('ratechange'); } },
+  play: { value: () => { ytWant = true; if (ytReady) yt.playVideo(); fire('play'); return Promise.resolve(); } },
+  pause: { value: () => { if (!ytWant) return; ytWant = false; if (ytReady) yt.pauseVideo(); fire('pause'); } }
+};
+
+function detachLink() {
+  ytGen++; clearInterval(ytTick);
+  if (ytOn) {
+    ytVol = audio.volume; ytRate = audio.playbackRate;
+    Object.keys(PROXY).forEach(k => delete audio[k]);
+    audio.volume = ytVol;
+  }
+  if (linkVid) { linkVid.pause(); linkVid.removeAttribute('src'); linkVid.load(); linkVid = null; } // load() stops the download and any sound
+  if (yt) { try { yt.destroy(); } catch (e) {} yt = null; }
+  ytOn = ytReady = ytWant = noCors = false; ytTime = 0;
+  ytShow.hidden = true; ytShow.textContent = 'Show video'; ytBox.classList.remove('show'); ytBox.innerHTML = '<div id="ytMount"></div>';
+  audio.removeAttribute('crossorigin');
+}
+
+// The same stand-in for a direct video file, answered by a native <video>
+const VIDEO_FAIL = 'That video link couldn’t be played or blocked embedding. Try a direct .mp4 link or a YouTube URL.';
+const VPROXY = {
+  paused: { get: () => !ytWant },
+  ended: { get: () => linkVid.ended },
+  duration: { get: () => linkVid.duration },
+  currentTime: { get: () => linkVid.currentTime, set: t => { linkVid.currentTime = +t; } },
+  volume: { get: () => linkVid.volume, set: v => { linkVid.volume = +v; fire('volumechange'); } },
+  playbackRate: { get: () => linkVid.playbackRate, set: r => { linkVid.playbackRate = +r; } },
+  play: { value: () => {
+    ytWant = true; fire('play');
+    const gen = ytGen;
+    return linkVid.play().catch(err => {
+      if (gen !== ytGen || err.name === 'AbortError') return; // switched or paused meanwhile
+      setPlaying(false);
+      note(err.name === 'NotAllowedError' ? 'The browser blocked playback. Tap play again.' : VIDEO_FAIL, 'error');
+    });
+  } },
+  pause: { value: () => { if (!ytWant) return; ytWant = false; linkVid.pause(); fire('pause'); } }
+};
+
+function attachVideo() {
+  const gen = ytGen, el = document.createElement('video');
+  const volume = audio.volume, rate = audio.playbackRate;
+  el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.controls = true;
+  const on = (name, run) => el.addEventListener(name, () => { if (gen === ytGen) run(); });
+  ['loadedmetadata', 'durationchange', 'timeupdate', 'playing', 'waiting', 'seeking', 'seeked', 'ratechange'].forEach(n => on(n, () => fire(n)));
+  on('play', () => { if (!ytWant) setPlaying(true); }); // started from the video's own controls
+  on('pause', () => { if (ytWant && !el.ended) setPlaying(false); });
+  on('ended', () => {
+    if (audio.loop) { el.currentTime = 0; el.play().catch(() => setPlaying(false)); }
+    else { setPlaying(false); fire('ended'); }
+  });
+  on('error', () => { setPlaying(false); note(VIDEO_FAIL, 'error'); });
+  audio.removeAttribute('src'); audio.load();
+  linkVid = el; ytOn = true; // ytOn: something else is standing in for <audio>
+  el.volume = volume; el.defaultPlaybackRate = el.playbackRate = rate;
+  Object.entries(VPROXY).forEach(([k, d]) => Object.defineProperty(audio, k, { configurable: true, ...d }));
+  ytBox.replaceChildren(el); ytShow.hidden = false;
+  el.src = srcUrl;
+}
+
+function attachLink() {
+  useAudio = true;
+  if (srcType === 'video') { attachVideo(); return; }
+  if (srcType === 'url') {
+    audio.crossOrigin = 'anonymous'; // lets EQ work when the host allows it
+    audio.src = srcUrl; audio.load();
+    return;
+  }
+  const id = ytId(srcUrl), gen = ytGen;
+  if (!id) return;
+  audio.removeAttribute('src'); audio.load();
+  ytVol = audio.volume; ytRate = audio.playbackRate; ytOn = true;
+  Object.entries(PROXY).forEach(([k, d]) => Object.defineProperty(audio, k, { configurable: true, ...d }));
+  ytShow.hidden = false;
+  loadYtApi().then(() => {
+    if (gen !== ytGen) return;
+    yt = new YT.Player('ytMount', {
+      width: 320, height: 200, videoId: id, playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+      events: {
+        onReady: () => {
+          if (gen !== ytGen) return;
+          ytReady = true; yt.setVolume(ytVol * 100); yt.setPlaybackRate(ytRate);
+          if (ytTime) yt.seekTo(ytTime, true);
+          if (ytWant) yt.playVideo();
+          const name = yt.getVideoData().title;
+          if (name && !$('fTitle').value.trim()) { $('fTitle').value = $('title').textContent = $('sleeveText').textContent = name; }
+          fire('loadedmetadata'); fire('durationchange');
+          ytTick = setInterval(() => { if (ytWant) fire('timeupdate'); }, 250);
+        },
+        onStateChange: e => {
+          if (gen !== ytGen) return;
+          if (e.data === 1) { fire('durationchange'); fire('playing'); if (!ytWant) setPlaying(true); }
+          else if (e.data === 2 && ytWant) setPlaying(false);
+          else if (e.data === 0) {
+            if (audio.loop) { yt.seekTo(0, true); yt.playVideo(); }
+            else { setPlaying(false); fire('ended'); }
+          }
+        },
+        onError: e => {
+          if (gen !== ytGen) return;
+          setPlaying(false);
+          note(e.data === 101 || e.data === 150 ? 'This video doesn’t allow playing outside YouTube' : 'YouTube couldn’t play that video', 'error');
+        }
+      }
+    });
+  }).catch(() => { if (gen === ytGen) { setPlaying(false); note('YouTube couldn’t load. Check your connection.', 'error'); } });
+}
+
+// a host without CORS headers: retry as a plain file (no EQ or visualizer data)
+audio.addEventListener('error', () => {
+  if (srcType !== 'url' || audio.getAttribute('src') !== srcUrl) return;
+  if (audio.hasAttribute('crossorigin') && !vsrc) {
+    const resume = $('stage').classList.contains('playing');
+    noCors = true; audio.removeAttribute('crossorigin'); audio.src = srcUrl; audio.load();
+    if (resume) setPlaying(true);
+  } else { setPlaying(false); note(vsrc ? 'That link blocks EQ access. Reload the page, then play it first.' : 'That link couldn’t be played', 'error'); }
+});
+
+// carry the link through saving, loading, backups and sync
+const linkOf = p => (typeof p.source_url === 'string' ? parseLink(p.source_url) : {});
+const normalizeBase = normalizePreset, cleanBase = cleanPreset, saveBase = savePreset, applyBase = applyPresetSteps;
+normalizePreset = p => ({ ...normalizeBase(p), source_url: '', source_type: 'local', ...linkOf(p) });
+cleanPreset = p => ({ ...cleanBase(p), ...linkOf(p) });
+savePreset = (extra = {}) => saveBase({ source_url: srcUrl, source_type: srcType, ...extra });
+applyPresetSteps = preset => {
+  detachLink();
+  applyBase(preset);
+  ({ source_url: srcUrl, source_type: srcType } = { source_url: '', source_type: 'local', ...linkOf(preset) });
+  $('fLink').value = srcUrl;
+  if (!preset.audioBlob && srcUrl) attachLink();
+};
+
+$('linkUse').addEventListener('click', () => {
+  const link = parseLink($('fLink').value);
+  if (!link.source_url) { note('Paste a full http or https link', 'error'); return; }
+  setPlaying(false); detachLink(); clearLoop(); setCurrentPreset(null); // a new track until saved
+  revoke(audioUrl); audioUrl = null; currentAudioBlob = null; currentAudioName = ''; $('fAudio').value = '';
+  ({ source_url: srcUrl, source_type: srcType } = link);
+  demo.t = 0; attachLink();
+  note('Link ready. Press play.', 'ok');
+});
+$('linkClear').addEventListener('click', () => {
+  const linked = !currentAudioBlob && srcUrl;
+  if (linked) { setPlaying(false); detachLink(); audio.removeAttribute('src'); audio.load(); useAudio = false; demo.t = 0; }
+  else detachLink();
+  srcUrl = ''; srcType = 'local'; $('fLink').value = '';
+  note('Link cleared. Save or Update to keep that change.');
+});
+// picking a local file replaces the link
+$('load').addEventListener('click', () => {
+  if (!$('fAudio').files[0]) return;
+  setPlaying(false); detachLink(); srcUrl = ''; srcType = 'local'; $('fLink').value = '';
+}, true);
 </script>
 <script>
 (() => {
@@ -2990,8 +3210,9 @@ let introResolve; const introDone = new Promise(r => { introResolve = r; });
 })();
 </script>
 
-<div id="authPop" role="dialog" aria-modal="true" aria-labelledby="acTitle" hidden><div class="acard"><div class="ahead"><b>himusic</b><button type="button" id="acClose" aria-label="Close">✕</button></div><h2 id="acTitle">Sign In</h2><div id="acOut"><label class="afield"><input type="email" id="acEmail" autocomplete="username" placeholder=" "><span>Email</span></label><label class="afield"><input type="password" id="acPass" autocomplete="current-password" placeholder=" "><span>Password</span></label><button type="button" id="acIn" class="aprime">Sign In</button><button type="button" id="acUp">Create account</button><button type="button" id="acSkip">Continue local only</button></div><div id="acOn" hidden><p id="acWho"></p><button type="button" id="acSync" class="aprime">Sync now</button><button type="button" id="acSignOut">Sign out</button></div><p id="acMsg" role="status" aria-live="polite"></p></div></div>
-<div id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden><h2 id="wTitle">himusic</h2><p>Who’s listening?</p><p id="wWho"></p><div class="wtiles"><button type="button" data-go="player">Continue listening</button><button type="button" data-go="lib">Library &amp; Playlists</button></div><button type="button" id="wSkip">Skip</button></div>
+<div id="authPop" role="dialog" aria-modal="true" aria-labelledby="acTitle" hidden><div class="acard"><div class="ahead"><b>himusic</b><button type="button" id="acClose" aria-label="Close">✕</button></div><h2 id="acTitle">Sign In</h2><div id="acOut"><label class="afield"><input type="email" id="acEmail" autocomplete="username" placeholder=" "><span>Email</span></label><label class="afield"><input type="password" id="acPass" autocomplete="current-password" placeholder=" "><span>Password</span></label><button type="button" id="acIn" class="aprime">Sign In</button><button type="button" id="acUp">Create account</button><button type="button" id="acSkip">Continue local only</button></div><div id="acOn" hidden><div class="ava big" id="acAva"></div><div class="aphoto"><button type="button" id="acPick">Upload photo</button><button type="button" id="acRemove">Remove</button></div><input type="file" id="acFile" accept="image/*" hidden>
+<label class="aname">Display name<input type="text" id="acName" maxlength="40" autocomplete="nickname"></label><p id="acWho"></p><button type="button" id="acSave">Save profile</button><button type="button" id="acSync" class="aprime">Sync now</button><button type="button" id="acSignOut">Sign out</button></div><p id="acMsg" role="status" aria-live="polite"></p></div></div>
+<div id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden><h2 id="wTitle">himusic</h2><p>Who’s listening?</p><div class="ava big" id="wAva"></div><p id="wWho"></p><div class="wtiles"><button type="button" data-go="player">Continue listening</button><button type="button" data-go="lib">Library &amp; Playlists</button></div><button type="button" id="wSkip">Skip</button></div>
 <script>
 (() => {
   const SUPABASE_URL = 'https://xzayisnwwrrfikvdccmd.supabase.co';
@@ -3033,9 +3254,10 @@ let introResolve; const introDone = new Promise(r => { introResolve = r; });
   });
 
   // [column, local key]: metadata only, so no blob can ever be sent
-  const COLS = [['id','id'],['title','title'],['artist','artist'],['lyrics_raw','lyricsRaw'],['notes_raw','notesRaw'],['lyric_offset','lyricOffset'],['volume_trim_db','volumeTrimDb'],['favorite','favorite'],['tags','tags'],['video_settings','videoSettings'],['plays','plays'],['completions','completions'],['skips','skips'],['stamps_count','stampsCount'],['last_played_at','lastPlayedAt'],['saved_at','savedAt']];
+  const COLS = [['id','id'],['title','title'],['artist','artist'],['lyrics_raw','lyricsRaw'],['notes_raw','notesRaw'],['lyric_offset','lyricOffset'],['volume_trim_db','volumeTrimDb'],['favorite','favorite'],['tags','tags'],['video_settings','videoSettings'],['plays','plays'],['completions','completions'],['skips','skips'],['stamps_count','stampsCount'],['last_played_at','lastPlayedAt'],['saved_at','savedAt'],['source_url','source_url'],['source_type','source_type']];
   const toRow = p => Object.fromEntries(COLS.map(([c, k]) => [c, p[k] ?? null]));
-  const sig = p => JSON.stringify(COLS.filter(([, k]) => !STAT_KEYS.includes(k) && k !== 'savedAt').map(([, k]) => p[k] ?? null));
+  // link fields only count once a link exists, so earlier sync snapshots still match
+  const sig = p => JSON.stringify(COLS.filter(([, k]) => !STAT_KEYS.includes(k) && k !== 'savedAt' && !k.startsWith('source_')).map(([, k]) => p[k] ?? null).concat(p.source_url ? [p.source_url] : []));
   const fromRow = r => {
     const p = Object.fromEntries(COLS.map(([c, k]) => [k, r[c]]));
     const out = cleanPreset(p);
@@ -3140,10 +3362,99 @@ let introResolve; const introDone = new Promise(r => { introResolve = r; });
   over.addEventListener('keydown', e => { e.stopPropagation(); clearTimeout(timer); if (e.key === 'Escape') close(); });
   over.querySelectorAll('button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); close(b.dataset.go); }));
 
+  // ---- profile ----
+  const SILHOUETTE = $('acBtn').innerHTML;
+  const blank = () => ({ display_name: '', avatar_data_url: '', updated_at: '' });
+  let profile = blank(), draft = blank(), dirty = false, profileUid = null;
+  const cacheKey = uid => 'himusic_profile_' + uid;
+  const clean = r => ({
+    display_name: typeof r?.display_name === 'string' ? r.display_name.slice(0, 40) : '',
+    avatar_data_url: /^data:image\/(jpeg|webp|png);base64,/.test(r?.avatar_data_url) ? r.avatar_data_url : '',
+    updated_at: r?.updated_at || ''
+  });
+  const nameOf = p => p.display_name || (user ? user.email.split('@')[0] : '');
+  function avatar(el, p) {
+    if (user && p.avatar_data_url) { const img = new Image(); img.alt = ''; img.src = p.avatar_data_url; el.replaceChildren(img); }
+    else if (user) el.textContent = (Array.from(nameOf(p).trim())[0] || '?').toUpperCase();
+    else el.innerHTML = SILHOUETTE;
+    el.classList.toggle('initial', !!user && !p.avatar_data_url);
+  }
+  function reflect() {
+    avatar($('acBtn'), profile); avatar($('wAva'), profile);
+    $('wWho').textContent = user ? nameOf(profile) : '';
+    if (!dirty) { draft = { ...profile }; $('acName').value = draft.display_name; }
+    avatar($('acAva'), draft);
+    $('acRemove').hidden = !draft.avatar_data_url;
+  }
+  const remember = uid => { try { localStorage.setItem(cacheKey(uid), JSON.stringify(profile)); } catch (e) {} };
+  async function loadProfile(uid) {
+    try {
+      const { data, error } = await sb.from('profiles').select('display_name,avatar_data_url,updated_at').eq('user_id', uid).maybeSingle();
+      if (error) throw error;
+      if (profileUid !== uid || !data) return;
+      profile = clean(data); remember(uid); reflect();
+    } catch (err) { say('Could not load your profile: ' + (err.message || err), 'error'); }
+  }
+  // runs on every auth event, but only reloads when the account actually changes
+  function onUser() {
+    const uid = user ? user.id : null;
+    if (uid === profileUid) return;
+    profileUid = uid; profile = blank(); dirty = false;
+    if (uid) {
+      try { profile = clean(JSON.parse(localStorage.getItem(cacheKey(uid)))); } catch (e) {}
+      setTimeout(() => loadProfile(uid), 0); // Supabase calls must not run inside the auth callback
+    }
+    reflect();
+  }
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+      c.width = c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = '#120e1c'; g.fillRect(0, 0, 160, 160);
+      g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 160, 160);
+      const webp = c.toDataURL('image/webp', .82);
+      return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', .82);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  $('acPick').addEventListener('click', () => $('acFile').click());
+  $('acFile').addEventListener('change', async e => {
+    const file = e.target.files[0], uid = profileUid;
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = await shrink(file);
+      if (uid !== profileUid) return;
+      draft.avatar_data_url = data; dirty = true; reflect();
+      say('Photo ready. Tap Save profile to keep it.');
+    } catch (err) { say('That image could not be read. Try a JPEG or PNG.', 'error'); }
+  });
+  $('acRemove').addEventListener('click', () => { draft.avatar_data_url = ''; dirty = true; reflect(); say('Tap Save profile to remove the photo.'); });
+  $('acName').addEventListener('input', () => { draft.display_name = $('acName').value; dirty = true; avatar($('acAva'), draft); });
+  $('acSave').addEventListener('click', async () => {
+    if (!user) return;
+    const uid = user.id, row = { user_id: uid, display_name: draft.display_name.trim(), avatar_data_url: draft.avatar_data_url || null, updated_at: new Date().toISOString() };
+    $('acSave').disabled = true;
+    try {
+      say('Saving profile…', 'busy');
+      const { error } = await sb.from('profiles').upsert(row, { onConflict: 'user_id' });
+      if (error) throw error;
+      if (uid !== profileUid) return;
+      profile = clean(row); dirty = false; remember(uid); reflect();
+      say('Profile saved', 'ok');
+    } catch (err) { say('Profile not saved: ' + (err.message || err), 'error'); }
+    finally { $('acSave').disabled = false; }
+  });
+  // reopening the card drops edits that were never saved
+  $('acBtn').addEventListener('click', () => { dirty = false; reflect(); });
+
   const paint = session => {
     user = session ? session.user : null;
     $('acOut').hidden = !!user; $('acOn').hidden = !user;
     $('acWho').textContent = user ? user.email : '';
+    onUser();
     $('acTitle').textContent = user ? 'Your account' : creating ? 'Create account' : 'Sign In';
   };
   async function auth(method) {
