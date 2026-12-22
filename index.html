@@ -127,6 +127,9 @@ body:has(#stage.playing) .lamp{opacity:1}
 .tbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tbtn[aria-pressed="true"],#repeat:not([data-mode="off"]){color:var(--accent);border-color:var(--accent);--tint:18%}
 #repeat[data-mode="one"]::after{content:"1";position:absolute;right:8px;bottom:4px;font-size:.65rem;font-weight:700}
+.volrow{display:flex;align-items:center;gap:10px;margin:6px auto 0;max-width:240px}
+.volrow .tbtn{width:36px;height:36px}.volrow input{flex:1;min-width:0}
+#mute .vx,#mute[data-vol=low] .v2,#mute[data-vol=muted] .v1,#mute[data-vol=muted] .v2{display:none}#mute[data-vol=muted] .vx{display:inline}
 .times{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:8px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:99px;margin:0;cursor:pointer;
   background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
@@ -489,7 +492,6 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #acWho{text-align:center;color:var(--muted);font-size:.85rem}
 @media (max-width:959px){#acBtn{padding:0}#libStore{right:60px}}
 
-
 /* ---- linked playback ---- */
 .linkbox{display:grid;gap:6px}.linkbox input{width:100%}.linkbox div{display:flex;gap:6px}
 .linkbox button,#ytShow{font:600 .8rem var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer}
@@ -576,6 +578,10 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
         <div class="meter">
           <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position">
           <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+          <div class="volrow">
+            <button type="button" class="tbtn glass" id="mute" aria-label="Mute" title="Mute (M)" aria-pressed="false" data-vol="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="v1" d="M16 9a4 4 0 010 6"/><path class="v2" d="M18.5 6.5a8 8 0 010 11"/><path class="vx" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+            <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+          </div>
         </div>
       </div>
       <div class="abrow" role="group" aria-label="A to B loop"><button type="button" class="chip glass" id="setA">Set A</button><button type="button" class="chip glass" id="setB" disabled>Set B</button><button type="button" class="chip glass" id="loopClear" disabled>Clear loop</button></div>
@@ -636,6 +642,7 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
           <label class="filebtn glass"><input type="file" id="fImport" accept=".txt,.lrc,text/plain"><span>Import</span></label>
           <button type="button" class="filebtn glass" id="lrcExport"><span>.lrc</span></button>
           <button type="button" class="filebtn glass" id="stampToggle" aria-pressed="false"><span>Stamp</span></button>
+          <button type="button" class="filebtn glass" id="findLy"><span>Find lyrics</span></button>
           <select id="wModel" aria-label="Whisper accuracy"><option value="tiny">Fast (about 40 MB)</option><option value="base" selected>Balanced (about 80 MB)</option><option value="small">Best (about 250 MB)</option></select>
         </div>
         <div class="lybox" id="lybox"><textarea id="fLyrics" aria-label="Lyrics"></textarea>
@@ -662,6 +669,9 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 <div class="pick"><span>Speed</span>
         <div class="seg" id="rateSeg" role="radiogroup" aria-label="Playback speed"><button type="button" role="radio" data-rate="0.75" aria-checked="false">0.75×</button><button type="button" role="radio" data-rate="0.9" aria-checked="false">0.90×</button><button type="button" role="radio" data-rate="1" aria-checked="true">1.00×</button><button type="button" role="radio" data-rate="1.1" aria-checked="false">1.10×</button><button type="button" role="radio" data-rate="1.25" aria-checked="false">1.25×</button></div>
         <button type="button" class="chip glass" id="rateReset" style="justify-self:start" disabled>Reset</button>
+      </div>
+<div class="pick"><span>Crossfade</span>
+        <div class="seg" id="fadeSeg" role="radiogroup" aria-label="Crossfade"><button type="button" role="radio" data-fade="0" aria-checked="true">Off</button><button type="button" role="radio" data-fade="1.5" aria-checked="false">1.5s</button><button type="button" role="radio" data-fade="3" aria-checked="false">3s</button></div>
       </div>
 <label class="sw"><span>Music visualizer<small>Moves with the music above the progress bar</small></span><input type="checkbox" role="switch" id="vizToggle"></label>
 <div class="seg" id="vizOpts" role="radiogroup" aria-label="Visualizer style" hidden>
@@ -1270,7 +1280,11 @@ async function playAt(i, dir = 1) {
       try { preset = await libTx('readonly', st => st.get(id)); }
       catch (err) { libFail(err, 'open the next song'); return; }
       if (preset) {
-        if (await loadPreset(id, preset.title || 'Untitled', null, { keepPop: true })) { queuePos = i; setPlaying(true); renderQueue(); }
+        if (await loadPreset(id, preset.title || 'Untitled', null, { keepPop: true })) {
+          queuePos = i;
+          if (canFade()) { fadeSet(0); fadeMode = 'wait'; }
+          setPlaying(true); renderQueue();
+        }
         return;
       }
       dropFromQueue(id);
@@ -1290,12 +1304,12 @@ function goNext() {
   if (!queue.length || (queuePos + 1 >= queue.length && repeatMode !== 'all')) { showIsland('Nothing queued next', 'info'); return; }
   // a skip: this song was started and is left before 35%
   if (!stepping && !presetLoading && !libBusy && currentPresetId && countedId === currentPresetId && dur() > 0 && now() < dur() * 0.35) bumpStats(currentPresetId, 'skips');
-  playAt(queuePos + 1);
+  fadeSkip(() => playAt(queuePos + 1));
 }
 function goPrev() { // past 3 seconds, or with nothing before, it restarts the song
   vizResume();
   if (now() > 3 || !queue.length || (queuePos <= 0 && repeatMode !== 'all')) { setTime(0); return; }
-  playAt(queuePos - 1, -1);
+  fadeSkip(() => playAt(queuePos - 1, -1));
 }
 $('next').addEventListener('click', goNext);
 $('prev').addEventListener('click', goPrev);
@@ -1887,7 +1901,114 @@ function renderLyrics() {
   if (stampOn) markStamp(false);
 }
 
+// ---- Crossfade: fade the old song out, then the new one in ----
+const FADE_KEY = 'himusic_crossfade';
+let fadeSec = 0, fadeTimer = 0, fadeMode = '', fadeLevel = 1; // fadeMode: '', 'end', 'skip', 'wait' or 'in'
+let fadeGain = null; // Web Audio node just before the speakers, built in vizAudio()
+try { const v = +localStorage.getItem(FADE_KEY); if (v === 1.5 || v === 3) fadeSec = v; } catch (e) {}
+const canFade = () => fadeSec > 0 && useAudio && loopB === null && repeatMode !== 'one' && !stampOn;
+// Volume and mute. Crossfade ramps run between 0 and this ceiling, never past it.
+const VOL_KEY = 'himusic_volume', MUTE_KEY = 'himusic_muted';
+let masterVol = 1, isMuted = false, lastVol = 1;
+try {
+  const v = parseFloat(localStorage.getItem(VOL_KEY));
+  if (v >= 0 && v <= 1) masterVol = v;
+  isMuted = localStorage.getItem(MUTE_KEY) === 'true';
+} catch (e) {}
+if (masterVol > 0) lastVol = masterVol;
+const volCeil = () => isMuted ? 0 : masterVol;
+function fadeSet(k) {
+  fadeLevel = k;
+  const web = fadeGain && !noCors && !ytOn; // Web Audio carries the fade, the element carries the volume
+  if (fadeGain) fadeGain.gain.value = web ? k : 1;
+  audio.volume = web ? volCeil() : volCeil() * k; // the YouTube and video stand-ins pick this up
+}
+function fadeCancel() {
+  clearInterval(fadeTimer); fadeMode = '';
+  fadeSet(1);
+}
+function fadeRun(to, sec, mode, done) {
+  clearInterval(fadeTimer); fadeMode = mode;
+  const from = fadeLevel, start = performance.now();
+  fadeTimer = setInterval(() => {
+    if (!canFade()) { fadeCancel(); if (done) done(); return; } // loop, repeat one or Stamp turned on mid-fade
+    const p = Math.min(1, (performance.now() - start) / (sec * 1000));
+    fadeSet(from + (to - from) * p);
+    if (p < 1) return;
+    clearInterval(fadeTimer);
+    if (to === 1) fadeMode = '';
+    if (done) done();
+  }, 40);
+}
+// A manual Next or Previous: fade out first, when there is something audible to fade
+function fadeSkip(go) {
+  if (fadeMode === 'skip') return; // already on the way
+  if (!canFade() || !playing() || stepping || presetLoading || libBusy) { go(); return; }
+  fadeRun(0, fadeSec, 'skip', () => go().finally(() => { if (fadeMode === 'skip') fadeCancel(); })); // nothing loaded: restore
+}
+// Start the automatic fade-out shortly before the song ends
+audio.addEventListener('timeupdate', () => {
+  if (fadeMode || !canFade() || !playing()) return;
+  if (!(queuePos + 1 < queue.length || (repeatMode === 'all' && queue.length))) return;
+  const d = dur(), left = (d - now()) / (audio.playbackRate || 1);
+  if (d > fadeSec * 2 && left > 0 && left <= fadeSec) fadeRun(0, left, 'end');
+});
+// Fade in once sound actually starts (YouTube and links can take a moment to buffer)
+audio.addEventListener('playing', () => { if (fadeMode === 'wait') fadeRun(1, fadeSec, 'in'); });
+// Seeking from a video's own controls undoes an automatic fade-out
+audio.addEventListener('seeking', () => { if (fadeMode === 'end') fadeCancel(); });
+function paintFade() {
+  $('fadeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', +b.dataset.fade === fadeSec));
+}
+$('fadeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  fadeSec = +b.dataset.fade;
+  fadeCancel(); paintFade();
+  try { localStorage.setItem(FADE_KEY, fadeSec); } catch (err) {}
+  showIsland(fadeSec ? 'Crossfade ' + fadeSec + 's' : 'Crossfade off', 'info');
+});
+paintFade();
+// iPhone ignores .volume, so mute is also set on whichever player is in use
+function syncMute() {
+  audio.muted = isMuted;
+  if (linkVid) linkVid.muted = isMuted;
+  if (yt && ytReady) { if (isMuted) yt.mute(); else yt.unMute(); }
+}
+function paintVol() {
+  const v = volCeil(), m = $('mute');
+  $('vol').value = v;
+  $('vol').style.setProperty('--p', (v * 100) + '%');
+  m.dataset.vol = v === 0 ? 'muted' : v < 0.5 ? 'low' : 'on';
+  m.setAttribute('aria-pressed', String(v === 0));
+  m.setAttribute('aria-label', v === 0 ? 'Unmute' : 'Mute');
+  m.title = (v === 0 ? 'Unmute' : 'Mute') + ' (M)';
+}
+function changeVolume() {
+  fadeSet(fadeLevel); syncMute(); paintVol();
+  try { localStorage.setItem(VOL_KEY, masterVol); localStorage.setItem(MUTE_KEY, isMuted); } catch (e) {}
+}
+function toggleMute() {
+  if (volCeil() === 0) { isMuted = false; if (masterVol === 0) masterVol = lastVol; }
+  else isMuted = true;
+  changeVolume();
+}
+$('vol').addEventListener('input', e => {
+  masterVol = +e.target.value;
+  if (masterVol > 0) { isMuted = false; lastVol = masterVol; }
+  changeVolume();
+});
+$('mute').addEventListener('click', toggleMute);
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'm' && e.key !== 'M')) return;
+  const el = e.target instanceof Element ? e.target : null;
+  if (el && el.closest('input:not([type=range]), textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  toggleMute();
+});
+audio.addEventListener('playing', syncMute); // a newly loaded video or YouTube player starts with its own mute state
+audio.volume = volCeil(); audio.muted = isMuted; paintVol();
 function setTime(s) {
+  fadeCancel();
   if (useAudio) audio.currentTime = s; else demo.t = s;
   update();
 }
@@ -1909,6 +2030,7 @@ function setPlaying(on) {
   if (useAudio) {
     if (on) audio.play().catch(() => { $('msg').textContent = 'That file couldn’t be played. Try an MP3.'; }); else audio.pause();
   } else { demo.playing = on; demo.last = performance.now(); }
+  if (!on) fadeCancel(); // after pausing, so the volume doesn't jump back while audible (also covers loadPreset)
   $('stage').classList.toggle('playing', on);
   $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
@@ -2203,6 +2325,55 @@ requestAnimationFrame(frame);
 
 // Lyrics tools: Whisper (runs in the browser) and import from a local file
 const lyBox = $('lybox'), lyTxt = $('fLyrics');
+
+// Find lyrics on LRCLIB (free, no key): an exact match first, then a search
+async function lrclib(path, params) {
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 15000);
+  try {
+    const res = await fetch('https://lrclib.net/api/' + path + '?' + new URLSearchParams(params), { signal: ac.signal });
+    return res.ok ? await res.json() : null;
+  } finally { clearTimeout(timer); }
+}
+const hasLyrics = r => !!r && !!(r.syncedLyrics || r.plainLyrics);
+async function findLyrics() {
+  const btn = $('findLy'), label = btn.firstElementChild;
+  const title = $('fTitle').value.trim(), artist = $('fArtist').value.trim();
+  if (btn.disabled) return;
+  if (!title) { say('Add a song title first.'); showIsland('Add a song title first', 'info'); $('fTitle').focus(); return; }
+  btn.disabled = true; btn.classList.add('busy'); label.textContent = 'Finding…';
+  showIsland('Finding lyrics…', 'busy');
+  // if the song or the lyrics change while we wait, the result is dropped
+  const epoch = stateEpoch, before = lyTxt.value;
+  const stale = () => epoch !== stateEpoch || lyTxt.value !== before || $('fTitle').value.trim() !== title || $('fArtist').value.trim() !== artist;
+  try {
+    let hit = null;
+    const q = { track_name: title, artist_name: artist };
+    if (useAudio && dur() > 0) q.duration = Math.round(dur()); // the preview timer's length isn't the song's
+    if (artist) hit = await lrclib('get', q).catch(() => null);
+    if (!hasLyrics(hit)) {
+      const list = await lrclib('search', { q: (title + ' ' + artist).trim() }) || [];
+      hit = list.find(r => r.syncedLyrics) || list.find(r => r.plainLyrics);
+    }
+    if (stale()) { showIsland('Song changed, lyrics not applied', 'info'); return; }
+    if (!hasLyrics(hit)) throw new Error('no lyrics');
+    if (stampOn) setStampMode(false, true);
+    stateEpoch++; // a slower startup restore must not overwrite this
+    lyTxt.value = hit.syncedLyrics || hit.plainLyrics;
+    lockLyrics();
+    lines = parseLyrics(lyTxt.value);
+    renderLyrics();
+    setLyricOffset(0); // also runs update()
+    const done = hit.syncedLyrics ? 'Synced lyrics loaded. Save or Update to keep them.' : 'Plain lyrics loaded (no timestamps). Use Stamp mode to sync.';
+    say(done); showIsland(done, 'ok', 4200);
+  } catch (err) {
+    console.warn('himusic: lyrics search', err);
+    const none = 'No lyrics found on LRCLIB for this track.';
+    say(none); showIsland(none, 'error');
+  } finally {
+    btn.disabled = false; btn.classList.remove('busy'); label.textContent = 'Find lyrics';
+  }
+}
+$('findLy').addEventListener('click', findLyrics);
 function lockLyrics() { if (stampOn) setStampMode(false, true); lyBox.classList.add('has'); lyBox.classList.remove('editing'); lyTxt.readOnly = true; $('editLy').setAttribute('aria-label', 'Edit lyrics'); }
 $('editLy').addEventListener('click', () => {
   const edit = !lyBox.classList.contains('editing');
@@ -2626,16 +2797,18 @@ function vizAudio() {
     vF = new Uint8Array(an.frequencyBinCount); vT = new Uint8Array(an.fftSize);
   } catch (err) { console.error('Visualizer: analyser setup failed', err); an = null; }
   try {
-    const path = [vsrc, ...chain, ...(an ? [an] : []), vac.destination];
+    fadeGain = vac.createGain();
+    const path = [vsrc, ...chain, ...(an ? [an] : []), fadeGain, vac.destination];
     for (let i = 0; i < path.length - 1; i++) path[i].connect(path[i + 1]);
     van = an;
   } catch (err) {
     console.error('Audio graph failed', err);
-    [vsrc, ...chain, an].forEach(n => { try { if (n) n.disconnect(); } catch (e) {} });
+    [vsrc, ...chain, an, fadeGain].forEach(n => { try { if (n) n.disconnect(); } catch (e) {} });
     try { vsrc.connect(vac.destination); } catch (e) { console.error(e); }
-    eqNodes = null; van = null;
+    eqNodes = null; van = null; fadeGain = null;
   }
   vizBroken = !van;
+  if (fadeGain && fadeLevel < 1) fadeSet(fadeLevel); // built mid-fade: move the fade onto the gain node
   eqApply();
   return !!van;
 }
@@ -2950,6 +3123,7 @@ const PROXY = {
 };
 
 function detachLink() {
+  fadeCancel(); // restore the volume before it is copied over
   ytGen++; clearInterval(ytTick);
   if (ytOn) {
     ytVol = audio.volume; ytRate = audio.playbackRate;
@@ -3491,7 +3665,7 @@ $('load').addEventListener('click', () => {
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('himusic: service worker not registered', err));
   });
 }
 </script>
