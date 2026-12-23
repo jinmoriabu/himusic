@@ -1,4 +1,4 @@
-const CACHE_NAME = 'himusic-v1';
+const CACHE_NAME = 'himusic-v4.3';
 const ASSETS_TO_CACHE = [
   '/himusic/',
   '/himusic/index.html',
