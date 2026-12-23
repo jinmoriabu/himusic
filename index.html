@@ -336,7 +336,7 @@ body.vid-on.fx:has(#stage.playing) .vdim{opacity:1}
 }
 
 /* ---- v2.9.6 obsidian glass workspace ---- */
-:root,:root[data-theme="dark"]{--bg:#120e1c;--panel:rgba(34,26,52,.72);--line:rgba(205,186,232,.16);--accent:#9d6bff;--accent2:#c084fc;--accent-ink:#120e1c;--ink:#f1ecfa;--muted:#a99fbd;color-scheme:dark}
+:root,:root[data-theme="dark"]{--bg:#120e1c;--panel:rgba(34,26,52,.72);--line:rgba(205,186,232,.12);--accent:#9d6bff;--accent2:#c084fc;--accent-ink:#120e1c;--ink:#f1ecfa;--muted:#a99fbd;color-scheme:dark}
 main{max-width:1440px;padding:76px 16px 24px;z-index:1}
 .top{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:center;height:calc(64px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;background:rgba(18,14,28,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
 .top nav{display:flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
@@ -429,6 +429,15 @@ main{padding-bottom:90px}
 #libList .libdel:hover{color:#ff8a9b}
 #libList .libtag{font-size:.64rem;padding:0 7px}
 #libList .libdet{grid-column:2/-1;padding:0;margin:0}
+#qList li[draggable]{cursor:grab}#qList li.dragging{opacity:.45}#qList li.dragover,#plDrop button.dragover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+#plDrop{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px dashed var(--accent);border-radius:12px;background:var(--panel);backdrop-filter:blur(14px)}
+#plDrop[hidden],#lySearch[hidden]{display:none}
+#pulseViz[hidden]{display:none}
+#pulseViz{position:absolute;left:-6%;top:-6%;width:112%;height:112%;pointer-events:none;color:var(--accent)}
+#lySearch{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);backdrop-filter:blur(14px)}
+#lyResults{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:220px;overflow-y:auto}
+#lyResults button{width:100%;text-align:left;font:inherit;font-size:.82rem;color:inherit;background:none;border:1px solid var(--line);border-radius:10px;padding:6px 8px;cursor:pointer}
+#wOn.busy{pointer-events:auto;cursor:pointer;opacity:1}
 #qList{gap:4px}
 #qList li{padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 40%,transparent)}
 @media (min-width:960px){#libWrap .liblist{max-height:max(220px,calc(100dvh - 520px))}}
@@ -500,6 +509,87 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #ytBox video{width:100%;height:100%;object-fit:contain;background:#000}
 #ytBox.show{left:auto;top:auto;right:12px;bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 #ytShow{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:24}
+#waveSeek{display:none;width:100%;height:44px;cursor:pointer;touch-action:pan-y;border-radius:8px}
+.meter.wave #waveSeek{display:block}
+.meter.wave #seek{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
+.meter.wave #seek:focus-visible+#waveSeek{outline:3px solid var(--accent);outline-offset:3px}
+
+/* ---- v4.2 declutter ---- */
+/* library: one-row playlist header */
+.plrow{display:flex;align-items:center;gap:6px}
+.plrow .chip{flex:none}
+.plrow #plSelect{flex:1;min-width:0;width:0;font:400 .85rem var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:7px 10px;text-overflow:ellipsis}
+.pl-menu{position:relative;flex:none}
+.pl-menu summary,.lib-manage summary{cursor:pointer;list-style:none;user-select:none}
+.pl-menu summary::-webkit-details-marker,.lib-manage summary::-webkit-details-marker{display:none}
+.pl-menu summary{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:50%}
+.pl-menu[open] summary{border-color:var(--accent)}
+.pl-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:8;display:grid;gap:6px;width:190px;padding:8px;border:1px solid var(--line);border-radius:14px;background:#1c152b;box-shadow:0 14px 30px rgba(10,4,25,.5)}
+.pl-tip{display:none;font-size:.76rem}
+.pl-menu:has(#plRename[hidden]) .pl-tip{display:block}
+/* library: backup and bundle tools */
+.lib-manage{border-top:1px solid var(--line);padding-top:4px}
+.lib-manage summary{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-weight:600;font-size:.88rem}
+.lib-manage summary::after{content:"▾";color:var(--muted)}
+.lib-manage[open] summary::after{content:"▴"}
+.lib-manage .lybtns{gap:6px;padding:3px 0}
+.lib-manage:has(#bdSelect[aria-pressed="true"]) summary::before{content:"Selecting songs";order:1;margin:0 8px 0 auto;font-size:.74rem;color:var(--accent2)}
+.lib-manage summary::after{order:2}
+/* library: detach pills stay out of the way until asked for */
+#libList .libdet{max-height:0;overflow:hidden;visibility:hidden;margin-top:-5px}
+#libList .libitem.open .libdet,#libList .libitem:has(:focus-visible) .libdet,#libList .libitem:has(.libdetach.armed) .libdet{max-height:80px;visibility:visible;margin-top:0}
+@media (hover:hover){#libList .libitem:hover .libdet{max-height:80px;visibility:visible;margin-top:0;transition:max-height .2s ease .35s,margin-top .2s ease .35s,visibility 0s .35s}}
+.libmore{display:none;flex:none;width:28px;height:28px;padding:0;place-items:center;border:1px solid transparent;border-radius:50%;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.libmore[aria-expanded="true"]{color:var(--accent2);border-color:var(--line)}
+@media (hover:none){.libmore{display:grid}}
+/* player: Clear loop appears once there is a loop */
+#loopClear:disabled{display:none}
+/* top bar: quieter storage readout, settings set apart from the panel switches */
+#libStore{border:0;padding:7px 0;color:var(--muted);opacity:.8}
+.top nav #navSet{margin-left:4px;border-left:1px solid var(--line);border-radius:0 99px 99px 0}
+.top nav #navSet[aria-expanded="true"]{border-radius:99px;border-color:transparent}
+/* the floating note button repeats "Load & Sound", so desktop drops it (the nav button still clicks it) */
+@media (min-width:960px){.dock .bubble{display:none}}
+/* player: loop pills behind one toggle, volume tucked under the transport */
+.abrow{margin-top:8px}
+.abrow:not(.open) .chip:not(#loopToggle){display:none}
+#loopToggle[aria-expanded="true"]{color:var(--accent);border-color:var(--accent);--tint:18%}
+#stage .deck{margin-bottom:32px}
+#stage .controls{row-gap:10px}
+#stage .meter{margin-bottom:6px}
+#stage .volrow{flex:0 0 100%;max-width:none;justify-content:center;margin:-6px 0 0}
+#stage .volrow .tbtn{width:30px;height:30px}
+#stage .volrow .tbtn svg{width:16px;height:16px}
+#stage .volrow input{flex:0 1 170px}
+@media (min-width:960px) and (max-height:860px){#stage .artist,#stage h1:has(+ .artist[hidden]){margin-bottom:6px}#stage .deck{width:min(100%,460px,50vh);margin-bottom:24px}}
+/* the floating button would sit on top of the open drawer, which has its own close button */
+.dock .pop.open~.bubble{display:none}
+/* storage readout lives under Library > Manage */
+.lib-manage #libStore{position:static;padding:4px 0 2px;border:0;white-space:normal;font-size:.75rem;color:var(--muted)}
+/* drawer groups */
+.dsec{display:grid;gap:14px;padding-bottom:6px}
+.dsec+.dsec{border-top:1px solid var(--line);padding-top:14px}
+.dsec h3{margin:0;font:600 .7rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.dsec h3+.sw{border-top:0;padding-top:0}
+.eq-fine summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;font-weight:600;font-size:.85rem;padding:4px 0}
+.eq-fine summary::-webkit-details-marker{display:none}
+.eq-fine summary::after{content:"▾";color:var(--muted)}
+.eq-fine[open] summary::after{content:"▴"}
+.eq-fine>div{display:grid;gap:10px;padding-top:8px}
+/* ---- radii: pills for actions, 12px for inputs and cards (round icon buttons stay round) ---- */
+.load,.filebtn,.chip,.strip button,.lyoff button,.linkbox button,#ytShow,#authPop button:not(#acClose),#welcomeOverlay #wSkip{border-radius:99px}
+input[type=text],input[type=search],input[type=url],input[type=email],input[type=password],textarea,select,.lybtns select,.plrow #plSelect,#libSearch,#authPop .afield input,#authPop .aname input{border-radius:12px}
+.libitem,#qList li,#lyResults button,.liner,#lySearch,#plDrop,.pl-pop,.acard,#welcomeOverlay .wtiles button{border-radius:12px}
+input[type=url]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:9px 10px}
+/* ---- phone header: logo and avatar, then tabs ---- */
+@media (max-width:959px){
+ .top{height:calc(92px + env(safe-area-inset-top,0px));padding-bottom:6px}
+ .brand.docked{top:calc(12px + env(safe-area-inset-top,0px));font-size:24px}
+ #acBtn{top:calc(6px + env(safe-area-inset-top,0px))}
+ main{padding-top:102px}
+ .island{top:calc(96px + env(safe-area-inset-top,0px))}
+}
+@media (max-width:359px){.top nav button{padding:7px 5px;font-size:.72rem}#stage .controls{column-gap:6px}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#120e1c">
@@ -534,25 +624,28 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 <div class="vdim" aria-hidden="true"></div>
 <div class="lights" aria-hidden="true"><div class="beam l"></div><div class="beam r"></div><div class="lamp l"></div><div class="lamp r"></div></div>
 <main>
-<header class="top"><nav aria-label="Panels"><button type="button" data-nav="player" aria-pressed="true">Player</button><button type="button" data-nav="lib" aria-pressed="true">Library</button><button type="button" data-nav="ly" aria-pressed="true">Lyrics</button><button type="button" data-nav="q" aria-pressed="true">Queue</button><button type="button" id="navSet" aria-controls="pop" aria-expanded="false">Load &amp; Sound</button></nav><button type="button" id="acBtn" aria-haspopup="dialog" aria-controls="authPop" aria-expanded="false" aria-label="Account"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></button><p class="libhint" id="libStore" aria-live="polite" hidden></p></header>
+<header class="top"><nav aria-label="Panels"><button type="button" data-nav="player" aria-pressed="true">Player</button><button type="button" data-nav="lib" aria-pressed="true">Library</button><button type="button" data-nav="ly" aria-pressed="true">Lyrics</button><button type="button" data-nav="q" aria-pressed="true">Queue</button><button type="button" id="navSet" aria-controls="pop" aria-expanded="false">Load &amp; Sound</button></nav><button type="button" id="acBtn" aria-haspopup="dialog" aria-controls="authPop" aria-expanded="false" aria-label="Account"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></button></header>
   <div class="grid">
     <aside class="panel" id="side" aria-label="Library and queue">
 <div id="libWrap"><div class="pick" id="libBox"><span>Library</span>
 <div id="libTools" hidden><input type="search" id="libSearch" placeholder="Search" aria-label="Search saved presets" autocomplete="off">
           <div class="chips" id="libChips" role="group" aria-label="Filter presets"><button type="button" class="chip glass" data-f="all" aria-pressed="true">All</button><button type="button" class="chip glass" data-f="fav" aria-pressed="false">Favorites</button><button type="button" class="chip glass" data-f="audio" aria-pressed="false">Has audio</button><button type="button" class="chip glass" data-f="video" aria-pressed="false">Has video</button><button type="button" class="chip glass" data-f="synced" aria-pressed="false">Synced lyrics</button><button type="button" class="chip glass" data-f="played" aria-pressed="false">Most played</button><button type="button" class="chip glass" data-f="revisit" aria-pressed="false">Revisited</button></div></div>
         <div class="lybtns"><button type="button" class="filebtn glass" id="presetSave"><span>Save</span></button><button type="button" class="filebtn glass" id="presetUpdate" disabled><span>Update</span></button></div>
-        <div class="lybtns"><select id="plSelect" aria-label="Playlist"><option value="">All songs</option></select><button type="button" class="chip glass" id="plNew">New</button><button type="button" class="chip glass" id="plRename" hidden>Rename</button><button type="button" class="chip glass" id="plDelete" hidden>Delete</button></div>
+        <div class="plrow"><select id="plSelect" aria-label="Playlist"><option value="">All songs</option></select><button type="button" class="chip glass" id="plNew">New</button><button type="button" class="chip glass" id="plPlay" disabled>Play</button>
+          <details class="pl-menu" id="plMenu"><summary aria-label="More playlist actions" title="More playlist actions">⋯</summary>
+            <div class="pl-pop"><button type="button" class="chip glass" id="plAdd" disabled>Add current song</button><button type="button" class="chip glass" id="plRename" hidden>Rename</button><button type="button" class="chip glass" id="plDelete" hidden>Delete</button><p class="libhint pl-tip">Choose a playlist to use these.</p></div>
+          </details></div>
         <div class="plform" id="plForm" hidden><input type="text" id="plName" aria-label="Playlist name" placeholder="Name" maxlength="60"><button type="button" class="chip glass" id="plOk">Save</button><button type="button" class="chip glass" id="plCancel">Cancel</button></div>
-        <div class="lybtns"><button type="button" class="chip glass" id="plAdd" disabled>Add</button><button type="button" class="chip glass" id="plPlay" disabled>Play</button></div>
-        <p class="libhint" id="plNote" hidden></p>
+                <p class="libhint" id="plNote" hidden></p>
         
         <ul class="liblist" id="libList" aria-label="Saved presets" hidden></ul>
         <p class="libhint" id="libHint">No saved songs yet.</p>
         
-        <div class="lybtns"><button type="button" class="chip glass" id="bkExport">JSON</button><button type="button" class="chip glass" id="bkImport">Import</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
-        
-        <div class="lybtns"><button type="button" class="chip glass" id="bdSelect" aria-pressed="false">Select</button><button type="button" class="chip glass" id="bdExport">Bundle</button><button type="button" class="chip glass" id="bdImport">Unpack</button><input type="file" id="bdFile" accept=".himusic" hidden></div>
-        
+        <details class="lib-manage"><summary>Manage</summary>
+          <div class="lybtns"><button type="button" class="chip glass" id="bkExport">JSON</button><button type="button" class="chip glass" id="bkImport">Import</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+          <div class="lybtns"><button type="button" class="chip glass" id="bdSelect" aria-pressed="false">Select</button><button type="button" class="chip glass" id="bdExport">Bundle</button><button type="button" class="chip glass" id="bdImport">Unpack</button><input type="file" id="bdFile" accept=".himusic" hidden></div>
+          <p class="libhint" id="libStore" aria-live="polite" hidden></p>
+        </details>
       </div></div>
 <div class="qdrawer"><button type="button" class="qtoggle" id="qToggle" aria-expanded="false" aria-controls="qPanel">Queue</button>
         <div id="qPanel" hidden><ol class="qlist" id="qList" aria-label="Upcoming songs"></ol><p class="libhint" id="qHint">Nothing queued next.</p></div>
@@ -562,7 +655,7 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
       <h1 id="title">Your song title</h1>
       <p class="artist" id="artist">Artist name</p>
       <div class="deck">
-        <div class="disc-wrap"><div class="disc"></div><div class="sheen"></div></div>
+        <div class="disc-wrap"><div class="disc"></div><div class="sheen"></div><canvas id="pulseViz" aria-hidden="true" hidden></canvas></div>
         <div class="sleeve" id="sleeve"><span id="sleeveText">Your song title</span></div>
       </div>
       
@@ -577,14 +670,15 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
         <button type="button" class="tbtn glass" id="repeat" aria-label="Repeat: off" title="Repeat: off" data-mode="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V9a3 3 0 013-3h11M16 3l3 3-3 3M19 12v3a3 3 0 01-3 3H5M8 21l-3-3 3-3"/></svg></button>
         <div class="meter">
           <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position">
+          <canvas id="waveSeek" aria-hidden="true"></canvas>
           <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-          <div class="volrow">
-            <button type="button" class="tbtn glass" id="mute" aria-label="Mute" title="Mute (M)" aria-pressed="false" data-vol="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="v1" d="M16 9a4 4 0 010 6"/><path class="v2" d="M18.5 6.5a8 8 0 010 11"/><path class="vx" d="M16 9l6 6M22 9l-6 6"/></svg></button>
-            <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume">
-          </div>
+        </div>
+        <div class="volrow">
+          <button type="button" class="tbtn glass" id="mute" aria-label="Mute" title="Mute (M)" aria-pressed="false" data-vol="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="v1" d="M16 9a4 4 0 010 6"/><path class="v2" d="M18.5 6.5a8 8 0 010 11"/><path class="vx" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+          <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume">
         </div>
       </div>
-      <div class="abrow" role="group" aria-label="A to B loop"><button type="button" class="chip glass" id="setA">Set A</button><button type="button" class="chip glass" id="setB" disabled>Set B</button><button type="button" class="chip glass" id="loopClear" disabled>Clear loop</button></div>
+      <div class="abrow" role="group" aria-label="A to B loop"><button type="button" class="chip glass" id="loopToggle" aria-expanded="false">Loop</button><button type="button" class="chip glass" id="setA">Set A</button><button type="button" class="chip glass" id="setB" disabled>Set B</button><button type="button" class="chip glass" id="loopClear" disabled>Clear loop</button></div>
       
     </section>
     <section class="panel" id="lyPanel" aria-label="Lyrics">
@@ -638,12 +732,22 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
       </div></div>
 <div class="form" role="tabpanel" id="tp-ly" aria-labelledby="tab-ly"><div class="pick"><span>Lyrics</span>
         <div class="lybtns">
-          <button type="button" class="filebtn glass" id="wOn"><span>Whisper</span></button>
+          <button type="button" class="filebtn glass" id="findLy"><span>Find lyrics</span></button>
+          <button type="button" class="filebtn glass" id="searchLy" aria-expanded="false"><span>Search lyrics</span></button>
+          <button type="button" class="filebtn glass" id="stampToggle" aria-pressed="false"><span>Stamp</span></button>
+        </div>
+        <div class="lybtns">
           <label class="filebtn glass"><input type="file" id="fImport" accept=".txt,.lrc,text/plain"><span>Import</span></label>
           <button type="button" class="filebtn glass" id="lrcExport"><span>.lrc</span></button>
-          <button type="button" class="filebtn glass" id="stampToggle" aria-pressed="false"><span>Stamp</span></button>
-          <button type="button" class="filebtn glass" id="findLy"><span>Find lyrics</span></button>
+        </div>
+        <div class="lybtns">
+          <button type="button" class="filebtn glass" id="wOn"><span>Whisper</span></button>
           <select id="wModel" aria-label="Whisper accuracy"><option value="tiny">Fast (about 40 MB)</option><option value="base" selected>Balanced (about 80 MB)</option><option value="small">Best (about 250 MB)</option></select>
+        </div>
+        <div id="lySearch" hidden>
+          <input type="search" id="lyQuery" aria-label="Search LRCLIB" placeholder="Title and artist" enterkeyhint="search">
+          <div class="lybtns"><button type="button" class="chip glass" id="lyGo">Search</button><button type="button" class="chip glass" id="lyClose">Close</button></div>
+          <p class="libhint" id="lyStatus" role="status"></p><ul id="lyResults"></ul>
         </div>
         <div class="lybox" id="lybox"><textarea id="fLyrics" aria-label="Lyrics"></textarea>
           <button type="button" class="editbtn glass" id="editLy" aria-label="Edit lyrics">
@@ -652,19 +756,22 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
           </button>
         </div>
       </div></div>
-<div class="form" role="tabpanel" id="tp-so" aria-labelledby="tab-so"><label class="sl"><span>Glass opacity<b id="uiOpacityV">72%</b></span><input type="range" id="uiOpacity" min="0" max="100" step="1" value="72"></label>
+<div class="form" role="tabpanel" id="tp-so" aria-labelledby="tab-so">
+<section class="dsec" aria-labelledby="h-look"><h3 id="h-look">Appearance</h3>
+<label class="sl"><span>Glass opacity<b id="uiOpacityV">72%</b></span><input type="range" id="uiOpacity" min="0" max="100" step="1" value="72"></label>
 <label class="sw"><span>Library</span><input type="checkbox" role="switch" id="showLib" checked></label>
 <label class="sw"><span>Queue</span><input type="checkbox" role="switch" id="showQ" checked></label>
 <label class="sw"><span>Lyrics</span><input type="checkbox" role="switch" id="showLy" checked></label>
 <label class="sw"><span>Bottom strip</span><input type="checkbox" role="switch" id="showStrip" checked></label>
-
 <label class="sw"><span>Dim and blur the background<small>While a song is playing</small></span><input type="checkbox" role="switch" id="fxToggle" checked></label>
 <label class="sw"><span>Stage lights<small>Sweeping beams while a song plays</small></span><input type="checkbox" role="switch" id="lightsToggle" checked></label>
 <label class="sw"><span>Lock accent color<small>Stops new covers from changing it</small></span><input type="checkbox" role="switch" id="accentLock"></label>
-<div class="pick" id="eqBox"><span>Sound<small id="eqNote"></small></span>
+</section>
+<section class="dsec" aria-labelledby="h-audio"><h3 id="h-audio">Audio</h3>
+<div class="pick" id="eqBox"><span>Equalizer<small id="eqNote"></small></span>
         <label class="sl"><span>Volume trim<b id="eqTrimV">0 dB</b></span><input type="range" id="eqTrim" min="-12" max="6" step="1" value="0"></label>
         <div class="seg" id="eqSeg" role="radiogroup" aria-label="EQ preset"><button type="button" role="radio" data-eq="flat" aria-checked="false">Flat</button><button type="button" role="radio" data-eq="bass" aria-checked="false">Bass Boost</button><button type="button" role="radio" data-eq="vocal" aria-checked="false">Vocal</button><button type="button" role="radio" data-eq="bright" aria-checked="false">Bright</button></div>
-        <label class="sl"><span>Low<b id="eqLowV">0 dB</b></span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0"></label><label class="sl"><span>Mid<b id="eqMidV">0 dB</b></span><input type="range" id="eqMid" min="-12" max="12" step="1" value="0"></label><label class="sl"><span>High<b id="eqHighV">0 dB</b></span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0"></label>
+        <details class="eq-fine"><summary>Fine-tune EQ</summary><div><label class="sl"><span>Low<b id="eqLowV">0 dB</b></span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0"></label><label class="sl"><span>Mid<b id="eqMidV">0 dB</b></span><input type="range" id="eqMid" min="-12" max="12" step="1" value="0"></label><label class="sl"><span>High<b id="eqHighV">0 dB</b></span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0"></label></div></details>
       </div>
 <div class="pick"><span>Speed</span>
         <div class="seg" id="rateSeg" role="radiogroup" aria-label="Playback speed"><button type="button" role="radio" data-rate="0.75" aria-checked="false">0.75×</button><button type="button" role="radio" data-rate="0.9" aria-checked="false">0.90×</button><button type="button" role="radio" data-rate="1" aria-checked="true">1.00×</button><button type="button" role="radio" data-rate="1.1" aria-checked="false">1.10×</button><button type="button" role="radio" data-rate="1.25" aria-checked="false">1.25×</button></div>
@@ -673,12 +780,17 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 <div class="pick"><span>Crossfade</span>
         <div class="seg" id="fadeSeg" role="radiogroup" aria-label="Crossfade"><button type="button" role="radio" data-fade="0" aria-checked="true">Off</button><button type="button" role="radio" data-fade="1.5" aria-checked="false">1.5s</button><button type="button" role="radio" data-fade="3" aria-checked="false">3s</button></div>
       </div>
+</section>
+<section class="dsec" aria-labelledby="h-viz"><h3 id="h-viz">Visualizer</h3>
 <label class="sw"><span>Music visualizer<small>Moves with the music above the progress bar</small></span><input type="checkbox" role="switch" id="vizToggle"></label>
 <div class="seg" id="vizOpts" role="radiogroup" aria-label="Visualizer style" hidden>
         <button type="button" role="radio" aria-checked="true" data-v="waves">Waves</button>
         <button type="button" role="radio" aria-checked="false" data-v="bars">Bars</button>
         <button type="button" role="radio" aria-checked="false" data-v="line">Line</button>
-      </div></div>
+        <button type="button" role="radio" aria-checked="false" data-v="pulse">Pulse</button>
+      </div><label class="sl"><span>Sensitivity<b id="vizSensV">1.00×</b></span><input type="range" id="vizSens" min="0.4" max="2.5" step="0.05" value="1"></label>
+</section>
+</div>
 <div class="dfoot"><button class="load glass" id="load">Load song</button>
 <p class="msg" id="msg" role="status"></p></div>
   </div>
@@ -692,6 +804,7 @@ body.off-strip .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 
 <div class="island" id="island" role="status" aria-live="polite" aria-atomic="true" data-type="info"><span class="isl-ic" aria-hidden="true"></span><span class="isl-tx"></span></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js" defer></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -1111,7 +1224,7 @@ async function renderLibrary() {
   items.forEach((p, order) => {
     const name = p.title || 'Untitled';
     const li = document.createElement('li'); li.className = 'libitem';
-    li.dataset.id = p.id; li.dataset.name = name;
+    li.dataset.id = p.id; li.dataset.name = name; li.draggable = true;
     const th = document.createElement('span'); th.className = 'libthumb'; th.setAttribute('aria-hidden', 'true');
     if (p.coverBlob) { try { const u = URL.createObjectURL(p.coverBlob); libThumbUrls.push(u); th.style.setProperty('--t', 'url("' + u + '")'); } catch (e) {} }
     const meta = document.createElement('span'); meta.className = 'libmeta';
@@ -1181,7 +1294,13 @@ async function renderLibrary() {
     }
     acts.append(del);
     const kinds = [p.videoBlob && 'video', p.audioBlob && 'audio'].filter(Boolean);
-    if (kinds.length) { const dr = document.createElement('span'); dr.className = 'libdet'; kinds.forEach(k => dr.append(detachButton(p, k, name))); li.append(dr); }
+    if (kinds.length) {
+      const dr = document.createElement('span'); dr.className = 'libdet'; kinds.forEach(k => dr.append(detachButton(p, k, name))); li.append(dr);
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'libmore'; more.textContent = '⋯';
+      more.setAttribute('aria-label', 'Storage options for “' + name + '”'); more.setAttribute('aria-expanded', 'false');
+      more.addEventListener('click', e => { e.stopPropagation(); more.setAttribute('aria-expanded', li.classList.toggle('open')); });
+      acts.insertBefore(more, del);
+    }
     libRows.set(li, row);
     ul.appendChild(li);
   });
@@ -1232,6 +1351,19 @@ $('plAdd').addEventListener('click', () => playlistTask(async () => {
   const pl = await addToPlaylist(playlistId, currentPresetId);
   if (pl) showIsland('In “' + pl.name + '”', 'ok');
 }));
+// the storage figure is read when Manage opens, so it is never blank there
+document.querySelector('.lib-manage').addEventListener('toggle', e => { if (e.target.open) refreshStorage(); });
+// ---- Playlist ⋯ menu ----
+(() => {
+  const menu = $('plMenu'), summary = menu.querySelector('summary');
+  let keepOpen = false; // the first tap on Delete only asks for confirmation
+  const shut = () => { const had = menu.contains(document.activeElement); menu.open = false; if (had) summary.focus(); };
+  menu.addEventListener('click', e => { keepOpen = e.target.id === 'plDelete' && e.target.textContent === 'Delete'; }, true);
+  menu.addEventListener('click', e => { if (e.target.closest('button') && !keepOpen) shut(); });
+  menu.addEventListener('toggle', () => { if (!menu.open) $('plDelete').textContent = 'Delete'; });
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { e.preventDefault(); e.stopPropagation(); menu.open = false; summary.focus(); } });
+  document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) menu.open = false; });
+})();
 // ---- Playback queue (remembered in this browser, see "Session memory" below) ----
 let queue = [], queuePos = -1, shuffle = false, repeatMode = 'off';
 let queueOrder = []; // the unshuffled order, restored when Shuffle is turned off
@@ -1301,15 +1433,15 @@ function onTrackEnd() {
 }
 function goNext() {
   vizResume();
-  if (!queue.length || (queuePos + 1 >= queue.length && repeatMode !== 'all')) { showIsland('Nothing queued next', 'info'); return; }
+  if (!queue.length || (queuePos + 1 >= queue.length && repeatMode !== 'all')) { showIsland('Nothing queued next', 'info'); return Promise.resolve(); }
   // a skip: this song was started and is left before 35%
   if (!stepping && !presetLoading && !libBusy && currentPresetId && countedId === currentPresetId && dur() > 0 && now() < dur() * 0.35) bumpStats(currentPresetId, 'skips');
-  fadeSkip(() => playAt(queuePos + 1));
+  return fadeSkip(() => playAt(queuePos + 1));
 }
 function goPrev() { // past 3 seconds, or with nothing before, it restarts the song
   vizResume();
-  if (now() > 3 || !queue.length || (queuePos <= 0 && repeatMode !== 'all')) { setTime(0); return; }
-  fadeSkip(() => playAt(queuePos - 1, -1));
+  if (now() > 3 || !queue.length || (queuePos <= 0 && repeatMode !== 'all')) { setTime(0); return Promise.resolve(); }
+  return fadeSkip(() => playAt(queuePos - 1, -1));
 }
 $('next').addEventListener('click', goNext);
 $('prev').addEventListener('click', goPrev);
@@ -1318,18 +1450,43 @@ $('prev').addEventListener('click', goPrev);
 function updateMediaSession() {
   if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
   try {
+    const type = currentCoverBlob && currentCoverBlob.type;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: $('title').textContent, artist: $('fArtist').value.trim(),
-      artwork: coverUrl ? [{ src: coverUrl }] : []
+      // what is on the stage, so half-edited boxes never show on the lock screen
+      title: $('title').textContent || 'himusic', artist: $('artist').textContent.trim() || 'himusic',
+      artwork: coverUrl ? ['96x96', '192x192', '512x512'].map(sizes => ({ src: coverUrl, sizes, ...(type ? { type } : {}) })) : []
     });
   } catch (e) { console.warn('himusic: media metadata not set', e); }
 }
+function syncMediaState() {
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing() ? 'playing' : 'paused';
+}
+let mediaPosAt = 0;
+// At most once a second unless forced. `at` is a just-requested seek target that the player may not report yet.
+function updateMediaPosition(force = false, at) {
+  const ms = navigator.mediaSession;
+  if (!ms || !ms.setPositionState) return;
+  const t = performance.now();
+  if (!force && t - mediaPosAt < 1000) return;
+  mediaPosAt = t;
+  try {
+    const d = dur();
+    if (d > 0 && Number.isFinite(d)) {
+      const pos = Number.isFinite(at) ? at : now();
+      ms.setPositionState({ duration: d, position: Math.min(d, Math.max(0, pos || 0)), playbackRate: (useAudio ? audio.playbackRate : rate) || 1 });
+    } else ms.setPositionState(); // clears the last song's position
+  } catch (e) { console.warn('himusic: media position not set', e); }
+}
 if ('mediaSession' in navigator) {
+  const seekMedia = t => { if (dur() > 0 && Number.isFinite(t)) setTime(Math.min(dur(), Math.max(0, t))); };
   [['play', () => { eqWake(); vizResume(); setPlaying(true); }],
    ['pause', () => setPlaying(false)],
+   ['stop', () => { setPlaying(false); setTime(0); }],
    ['previoustrack', goPrev],
    ['nexttrack', goNext],
-   ['seekto', d => { if (Number.isFinite(d.seekTime)) setTime(Math.min(dur(), Math.max(0, d.seekTime))); }]
+   ['seekto', d => seekMedia(d.seekTime)],
+   ['seekbackward', d => seekMedia(now() - (d.seekOffset || 10))],
+   ['seekforward', d => seekMedia(now() + (d.seekOffset || 10))]
   ].forEach(([action, handler]) => {
     try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) {} // not every browser has every action
   });
@@ -1399,6 +1556,7 @@ async function renderQueue() {
       button('libq', '↑', 'Move “' + name + '” up', 'up', () => moveInQueue(i, -1)).disabled = i === queuePos + 1;
       button('libq', '↓', 'Move “' + name + '” down', 'down', () => moveInQueue(i, 1)).disabled = i === queue.length - 1;
       button('libdel', '×', 'Remove “' + name + '” from the queue', 'del', () => { dropFromQueue(id); renderQueue(); });
+      li.draggable = true; li.dataset.id = id;
       ul.append(li);
     });
   }
@@ -1410,16 +1568,27 @@ $('qToggle').addEventListener('click', () => {
   $('qPanel').hidden = !open; $('qToggle').setAttribute('aria-expanded', open);
   renderQueue(); // closing empties the list and revokes its thumbnails
 });
-window.addEventListener('pagehide', e => { if (!e.persisted) revokeQueueThumbs(); });
 
 // ---- A–B loop on the current song ----
 let loopA = null, loopB = null;
+let loopOpen = false; // the Set A / Set B pills were opened by hand; a loop in progress always shows them
 function paintLoop() {
   $('setA').textContent = loopA === null ? 'Set A' : 'A ' + fmt(loopA);
   $('setB').textContent = loopB === null ? 'Set B' : 'B ' + fmt(loopB);
   $('setB').disabled = loopA === null; $('loopClear').disabled = loopA === null;
+  const shown = loopOpen || loopA !== null, t = $('loopToggle');
+  t.parentElement.classList.toggle('open', shown);
+  t.setAttribute('aria-expanded', shown);
 }
-function clearLoop() { loopA = loopB = null; paintLoop(); }
+function clearLoop() {
+  const hadFocus = document.activeElement === $('loopClear');
+  loopA = loopB = null; loopOpen = false; paintLoop();
+  if (hadFocus) $('loopToggle').focus();
+}
+$('loopToggle').addEventListener('click', () => {
+  if (loopA !== null) { showIsland('Use Clear loop to close this', 'info'); return; }
+  loopOpen = !loopOpen; paintLoop();
+});
 function checkLoop() { if (loopB !== null && playing() && now() >= loopB) setTime(loopA); }
 $('setA').addEventListener('click', () => {
   loopA = now();
@@ -1680,7 +1849,7 @@ function applyPresetSteps(preset) {
   audioUrl = coverUrl = vUrl = null;
   let aU = null, cU = null, vU = null;
   try {
-    if (preset.audioBlob) aU = URL.createObjectURL(preset.audioBlob);
+    if (preset.audioBlob) aU = takePreload(preset) || URL.createObjectURL(preset.audioBlob);
     if (preset.coverBlob) cU = URL.createObjectURL(preset.coverBlob);
     if (preset.videoBlob) vU = URL.createObjectURL(preset.videoBlob);
   } catch (err) { revoke(aU); revoke(cU); revoke(vU); throw err; }
@@ -1816,7 +1985,6 @@ $('presetSave').addEventListener('click', e => saveFromButton(e.currentTarget, f
 $('presetUpdate').addEventListener('click', e => saveFromButton(e.currentTarget, true));
 // Refresh the list whenever the note popup opens (the check runs after the popup's own click handler has toggled it)
 $('bubble').addEventListener('click', () => setTimeout(() => { if ($('pop').classList.contains('open')) renderLibrary(); }, 0));
-window.addEventListener('pagehide', e => { if (e.persisted) return; revokeThumbs(); });
 // ---- end Library UI ----
 const audio = new Audio();
 const demo = { dur: 40, t: 0, playing: false, last: 0 };
@@ -1829,7 +1997,7 @@ let coverUrl = null, audioUrl = null;
 const revoke = u => { if (u) { try { URL.revokeObjectURL(u); } catch (e) {} } };
 
 const SAMPLE = `[00:00] This is where your song’s words will go
-[00:04] Tap the note bubble at the bottom left
+[00:04] Tap Load & Sound at the top
 [00:08] Pick your music file, then your cover art
 [00:12] Paste your lyrics into the box
 [00:16] Add times like [01:05] to keep them in sync
@@ -1919,8 +2087,9 @@ if (masterVol > 0) lastVol = masterVol;
 const volCeil = () => isMuted ? 0 : masterVol;
 function fadeSet(k) {
   fadeLevel = k;
-  const web = fadeGain && !noCors && !ytOn; // Web Audio carries the fade, the element carries the volume
-  if (fadeGain) fadeGain.gain.value = web ? k : 1;
+  let web = !!(fadeGain && fadeGain.gain) && !noCors && !ytOn; // Web Audio carries the fade, the element carries the volume
+  try { if (fadeGain && fadeGain.gain) fadeGain.gain.value = web ? k : 1; }
+  catch (e) { web = false; } // a broken node: the element carries the fade
   audio.volume = web ? volCeil() : volCeil() * k; // the YouTube and video stand-ins pick this up
 }
 function fadeCancel() {
@@ -1942,9 +2111,9 @@ function fadeRun(to, sec, mode, done) {
 }
 // A manual Next or Previous: fade out first, when there is something audible to fade
 function fadeSkip(go) {
-  if (fadeMode === 'skip') return; // already on the way
-  if (!canFade() || !playing() || stepping || presetLoading || libBusy) { go(); return; }
-  fadeRun(0, fadeSec, 'skip', () => go().finally(() => { if (fadeMode === 'skip') fadeCancel(); })); // nothing loaded: restore
+  if (fadeMode === 'skip') return Promise.resolve(); // already on the way
+  if (!canFade() || !playing() || stepping || presetLoading || libBusy) return Promise.resolve(go());
+  return new Promise(done => fadeRun(0, fadeSec, 'skip', () => done(Promise.resolve(go()).finally(() => { if (fadeMode === 'skip') fadeCancel(); })))); // nothing loaded: restore
 }
 // Start the automatic fade-out shortly before the song ends
 audio.addEventListener('timeupdate', () => {
@@ -1956,7 +2125,7 @@ audio.addEventListener('timeupdate', () => {
 // Fade in once sound actually starts (YouTube and links can take a moment to buffer)
 audio.addEventListener('playing', () => { if (fadeMode === 'wait') fadeRun(1, fadeSec, 'in'); });
 // Seeking from a video's own controls undoes an automatic fade-out
-audio.addEventListener('seeking', () => { if (fadeMode === 'end') fadeCancel(); });
+audio.addEventListener('seeking', () => { if (fadeMode === 'end' || fadeMode === 'in') fadeCancel(); });
 function paintFade() {
   $('fadeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', +b.dataset.fade === fadeSec));
 }
@@ -2011,6 +2180,7 @@ function setTime(s) {
   fadeCancel();
   if (useAudio) audio.currentTime = s; else demo.t = s;
   update();
+  updateMediaPosition(true, s);
 }
 
 // Lyrics timing: nudge every line earlier (-) or later (+) in 0.5s steps, within +/-30s.
@@ -2028,15 +2198,22 @@ $('lyReset').addEventListener('click', () => setLyricOffset(0));
 
 function setPlaying(on) {
   if (useAudio) {
-    if (on) audio.play().catch(() => { $('msg').textContent = 'That file couldn’t be played. Try an MP3.'; }); else audio.pause();
+    if (on) audio.play().catch(() => {
+      $('msg').textContent = 'That file couldn’t be played. Try an MP3.';
+      if (audio.paused) { // a newer play() may already be running
+        fadeCancel(); $('stage').classList.remove('playing'); $('play').setAttribute('aria-label', 'Play');
+      }
+      syncMediaState(); updateMediaPosition(true);
+    }); else audio.pause();
   } else { demo.playing = on; demo.last = performance.now(); }
   if (!on) fadeCancel(); // after pausing, so the volume doesn't jump back while audible (also covers loadPreset)
   $('stage').classList.toggle('playing', on);
   $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
-  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+  syncMediaState(); updateMediaPosition(true);
 }
 
 function update() {
+  updateMediaPosition();
   const t = now(), d = dur(), p = d > 0 ? Math.min(1, Math.max(0, t / d)) : 0;
   $('seek').value = p * 1000;
   $('seek').style.setProperty('--p', (p * 100) + '%');
@@ -2084,6 +2261,9 @@ audio.addEventListener('playing', () => {
   bumpStats(currentPresetId, 'plays');
 });
 audio.addEventListener('loadedmetadata', update);
+['play', 'playing', 'pause', 'ended', 'emptied'].forEach(n => audio.addEventListener(n, syncMediaState));
+['loadedmetadata', 'durationchange', 'seeked', 'ratechange', 'emptied'].forEach(n => audio.addEventListener(n, () => updateMediaPosition(true)));
+audio.addEventListener('timeupdate', () => updateMediaPosition());
 audio.addEventListener('timeupdate', checkLoop); // still loops when the tab is in the background
 audio.addEventListener('error', () => { clearLoop(); $('msg').textContent = 'That file couldn’t be loaded. Try an MP3.'; setPop(true); }); // a loop on a song that can't play would be stale
 
@@ -2605,7 +2785,51 @@ document.addEventListener('keydown', e => {
 });
 
 const MODELS = { tiny: 'Xenova/whisper-tiny', base: 'Xenova/whisper-base', small: 'Xenova/whisper-small' };
-let asr = null, asrKey = '', wBusy = false;
+let wBusy = false, wWorker = null, wUrl = null, wJob = 0;
+// Whisper runs in a module worker so the record, visualizer and controls stay smooth.
+// String.raw keeps the worker's backslashes as written.
+const W_SOURCE = String.raw`
+let asr = null, asrKey = '';
+const send = m => self.postMessage(m);
+self.onmessage = async ({ data }) => {
+  if (data.type !== 'transcribe') return;
+  try {
+    if (asrKey !== data.model) {
+      send({ type: 'status', text: 'Waking Whisper. The first time it downloads its model, so keep this page open.' });
+      const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
+      env.backends.onnx.wasm.proxy = false; // already off the main thread
+      if (asr) { await asr.dispose(); asr = null; asrKey = ''; }
+      asr = await pipeline('automatic-speech-recognition', data.model, {
+        progress_callback: p => { if (p.status === 'progress' && p.progress != null) send({ type: 'progress', progress: p.progress }); }
+      });
+      asrKey = data.model;
+    }
+    send({ type: 'status', text: 'Whisper is listening to your song. This can take a few minutes.' });
+    const result = await asr(data.audio, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' });
+    const rows = (result.chunks || []).map(c => ({ t: c.timestamp[0], s: c.text.trim() }))
+      .filter(r => r.s && !/^[\s♪\[\(]*(music|applause|instrumental)?[\s♪\]\)]*$/i.test(r.s));
+    send({ type: 'done', rows });
+  } catch (err) {
+    send({ type: 'error', message: String((err && err.message) || err) });
+  }
+};
+`;
+function killWhisper() {
+  if (wWorker) wWorker.terminate();
+  if (wUrl) URL.revokeObjectURL(wUrl);
+  wWorker = wUrl = null;
+}
+function endWhisper() {
+  wBusy = false; wJob++;
+  const btn = $('wOn');
+  btn.classList.remove('busy'); btn.removeAttribute('title'); btn.firstElementChild.textContent = 'Whisper';
+}
+function failWhisper(err) {
+  console.error('himusic: whisper', err);
+  killWhisper(); endWhisper(); // a fresh worker next time
+  const text = 'Whisper couldn’t start. It needs internet the first time and works when you open the file on your own computer, not in the chat preview.';
+  say(text); showIsland('Whisper couldn’t start', 'error');
+}
 async function decodeAudio(file) {
   const ctx = new AudioContext({ sampleRate: 16000 });
   const buf = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -2615,39 +2839,43 @@ async function decodeAudio(file) {
   return mono;
 }
 $('wOn').addEventListener('click', async () => {
-  if (wBusy) return;
+  if (wBusy) { // a second tap cancels; the model is reloaded from the browser cache next time
+    killWhisper(); endWhisper();
+    say('Transcription cancelled.'); showIsland('Whisper cancelled', 'info');
+    return;
+  }
   const file = $('fAudio').files[0];
   if (!file) { say('First pick a song with “Audio”, then tap Whisper.'); return; }
   wBusy = true;
-  const btn = $('wOn'), label = btn.firstElementChild;
-  btn.classList.add('busy'); btn.disabled = true;
+  const job = ++wJob, btn = $('wOn'), label = btn.firstElementChild;
+  const step = text => { label.textContent = text + ' · Cancel'; };
+  btn.classList.add('busy'); btn.title = 'Tap to cancel';
+  step('Preparing…');
   try {
-    const key = $('wModel').value;
-    if (asrKey !== key) {
-      label.textContent = 'Waking Whisper…';
-      say('Waking Whisper. The first time it downloads its model, so keep this page open.');
-      const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
-      env.backends.onnx.wasm.proxy = true;
-      asr = await pipeline('automatic-speech-recognition', MODELS[key], {
-        progress_callback: p => { if (p.status === 'progress' && p.progress != null) label.textContent = 'Downloading ' + Math.round(p.progress) + '%'; }
-      });
-      asrKey = key;
+    const model = MODELS[$('wModel').value];
+    const mono = await decodeAudio(file);
+    if (job !== wJob) return; // cancelled while decoding
+    if (!wWorker) {
+      wUrl = URL.createObjectURL(new Blob([W_SOURCE], { type: 'text/javascript' }));
+      wWorker = new Worker(wUrl, { type: 'module' });
     }
-    label.textContent = 'Listening…';
-    say('Whisper is listening to your song. This can take a few minutes.');
-    const result = await asr(await decodeAudio(file), { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' });
-    const rows = (result.chunks || []).map(c => ({ t: c.timestamp[0], s: c.text.trim() })).filter(r => r.s && !/^[\s♪\[\(]*(music|applause|instrumental)?[\s♪\]\)]*$/i.test(r.s));
-    if (!rows.length) { say('Whisper didn’t hear any words in that song.'); }
-    else {
-      lyTxt.value = rows.map(r => tstamp(r.t) + ' ' + r.s).join('\n');
-      lockLyrics();
-      say('Done. Check the lyrics, tap the pencil to fix any mistakes, then press Load song.');
-    }
-  } catch (err) {
-    console.error(err);
-    say('Whisper couldn’t start. It needs internet the first time and works when you open the file on your own computer, not in the chat preview.');
-  }
-  label.textContent = 'Whisper'; btn.classList.remove('busy'); btn.disabled = false; wBusy = false;
+    wWorker.onerror = e => { if (job === wJob) failWhisper(e.message || e); };
+    wWorker.onmessage = ({ data }) => {
+      if (job !== wJob) return;
+      if (data.type === 'progress') step('Downloading ' + Math.round(data.progress) + '%');
+      else if (data.type === 'status') { say(data.text); step(data.text.startsWith('Waking') ? 'Waking Whisper…' : 'Listening…'); }
+      else if (data.type === 'error') failWhisper(data.message);
+      else if (data.type === 'done') {
+        endWhisper();
+        if (!data.rows.length) { say('Whisper didn’t hear any words in that song.'); showIsland('No words heard', 'info'); return; }
+        lyTxt.value = data.rows.map(r => tstamp(r.t) + ' ' + r.s).join('\n');
+        lockLyrics();
+        say('Done. Check the lyrics, tap the pencil to fix any mistakes, then press Load song.');
+        showIsland('Lyrics transcribed', 'ok');
+      }
+    };
+    wWorker.postMessage({ type: 'transcribe', model, audio: mono }, [mono.buffer]);
+  } catch (err) { if (job === wJob) failWhisper(err); }
 });
 
 // Live video background: loop a local video with brightness, contrast, glow and speed
@@ -2833,12 +3061,44 @@ function vizRead(t) {
     let v = 0;
     if (real) v = vF[i] / 255 * (1 + i / 64 * .9);
     else if (demoOn) v = (.5 + .5 * Math.sin(t * 1.7 + i * .35)) * (.5 + .5 * Math.sin(t * .9 + i * .11)) * Math.max(.05, 1 - i / 80) * (.65 + .35 * Math.max(0, Math.sin(t * 4)));
-    v = Math.min(1, v);
+    v = Math.min(1, v * vizSens);
     vsm[i] += (v - vsm[i]) * (v > vsm[i] ? .5 : .12);
   }
   for (let i = 0; i < 128; i++) vtd[i] = real ? (vT[i * 2] - 128) / 128 : demoOn ? Math.sin(t * 6 + i * .25) * .5 * Math.sin(t * 1.3 + i * .05) + Math.sin(t * 11 + i * .6) * .15 : 0;
+  for (let i = 0; i < 128; i++) vtd[i] = Math.max(-1, Math.min(1, vtd[i] * vizSens));
+}
+const pulseC = $('pulseViz'), pctx = pulseC.getContext('2d');
+let vizSens = 1, pulseBeat = 0;
+function setVizSens(v) {
+  vizSens = Math.min(2.5, Math.max(.4, Number(v) || 1));
+  $('vizSens').value = vizSens; $('vizSensV').textContent = vizSens.toFixed(2) + '×';
+}
+try { setVizSens(localStorage.getItem('himusic_viz_sens')); } catch (e) {}
+$('vizSens').addEventListener('input', e => {
+  setVizSens(e.target.value);
+  try { localStorage.setItem('himusic_viz_sens', vizSens); } catch (err) {}
+});
+function pulseDraw() {
+  if (pulseC.hidden || !pulseC.clientWidth) return;
+  const d = window.devicePixelRatio || 1, S = pulseC.clientWidth;
+  if (pulseC.width !== Math.round(S * d)) pulseC.width = pulseC.height = Math.round(S * d);
+  pctx.setTransform(d, 0, 0, d, 0, 0); pctx.clearRect(0, 0, S, S);
+  let bass = 0; for (let i = 0; i < 10; i++) bass += vsm[i] / 10;
+  pulseBeat += (bass - pulseBeat) * .25;
+  const c = S / 2, base = S * .455, color = getComputedStyle(pulseC).color;
+  pctx.strokeStyle = pctx.shadowColor = color; pctx.shadowBlur = 8 + pulseBeat * 18;
+  pctx.lineWidth = 2 + pulseBeat * 3; pctx.globalAlpha = .35 + pulseBeat * .6;
+  pctx.beginPath();
+  for (let i = 0; i <= 96; i++) { // mirrored, so the ring closes without a seam
+    const a = i / 96 * Math.PI * 2 - Math.PI / 2, k = Math.min(i, 96 - i);
+    const r = base + S * .006 * pulseBeat + S * .032 * vsm[k];
+    pctx.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
+  }
+  pctx.closePath(); pctx.stroke();
+  pctx.globalAlpha = 1; pctx.shadowBlur = 0;
 }
 function vizDraw() {
+  if (vizStyle === 'pulse') { pulseDraw(); return; }
   const W = vW, H = vH;
   vctx.clearRect(0, 0, W, H);
   if (!W || !H) return;
@@ -2885,33 +3145,134 @@ function vizLoop(ts) {
 }
 $('vizToggle').addEventListener('change', e => {
   vizOn = e.target.checked;
-  vizC.hidden = !vizOn; vizBox.hidden = !vizOn;
+  vizBox.hidden = !vizOn; vizShow();
   cancelAnimationFrame(vizRaf);
   if (vizOn) {
     let ok = false;
     try { ok = vizAudio(); } catch (err) { console.error(err); vizBroken = true; }
     vizResume();
     if (!ok) say('The visualizer can’t read this browser’s audio, so it shows a simple animation instead. Playback is not affected.');
-    vizFit();
     vizRaf = requestAnimationFrame(vizLoop);
   }
 });
 vizBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
   vizStyle = b.dataset.v;
   vizBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b));
+  vizShow();
 }));
 $('play').addEventListener('click', vizResume);
 // Any start of playback (replay after the end, a newly loaded file, a seek-then-play) re-checks the context.
 audio.addEventListener('play', vizResume);
 
-// Release every Object URL when the page is really going away. A page kept in the back/forward
-// cache (e.persisted) can come back with its media still playing, so its URLs are left alone.
-// beforeunload is not used: the user can cancel it, which would break media on a page that stays open.
-window.addEventListener('pagehide', e => {
-  if (e.persisted) return;
-  revoke(coverUrl); revoke(audioUrl); revoke(vUrl);
-  coverUrl = audioUrl = vUrl = null;
+// Pulse draws around the record, so the bar canvas is hidden while it is chosen
+function vizShow() {
+  const pulse = vizStyle === 'pulse';
+  pulseC.hidden = !(vizOn && pulse); vizC.hidden = !vizOn || pulse;
+  if (!vizC.hidden) vizFit();
+}
+
+// ---- Drag and drop: queue order, and saved songs onto playlists ----
+let dragQ = null, dragSong = null, dragSeq = 0;
+const qList = $('qList'), libList = $('libList'), plDrop = document.createElement('div');
+plDrop.id = 'plDrop'; plDrop.hidden = true; libList.after(plDrop);
+const unmark = box => box.querySelectorAll('.dragover').forEach(x => x.classList.remove('dragover'));
+function startDrag(e, id) { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }
+qList.addEventListener('dragstart', e => {
+  const li = e.target.closest('li'); if (!li) return;
+  dragQ = li.dataset.id; startDrag(e, dragQ); li.classList.add('dragging');
 });
+qList.addEventListener('dragover', e => {
+  const li = e.target.closest('li'); if (!dragQ || !li) return;
+  unmark(qList);
+  const to = queue.indexOf(li.dataset.id);
+  if (to <= queuePos) return;
+  e.preventDefault(); li.classList.add('dragover');
+});
+qList.addEventListener('drop', e => {
+  const li = e.target.closest('li'); if (!dragQ || !li) return;
+  e.preventDefault(); e.stopPropagation();
+  const from = queue.indexOf(dragQ), to = queue.indexOf(li.dataset.id);
+  dragQ = null; unmark(qList);
+  if (from <= queuePos || to <= queuePos || from === to) return; // only upcoming songs move
+  queue.splice(to, 0, ...queue.splice(from, 1));
+  if (!shuffle) queueOrder = [...queue];
+  renderQueue(); // also saves the session
+});
+qList.addEventListener('dragend', () => { dragQ = null; unmark(qList); qList.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); });
+libList.addEventListener('dragstart', async e => {
+  const li = e.target.closest('.libitem'); if (!li) return;
+  dragSong = li.dataset.id; startDrag(e, dragSong);
+  const seq = ++dragSeq, all = await listPlaylists();
+  if (seq !== dragSeq || !dragSong) return;
+  plDrop.replaceChildren(...all.map(pl => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass';
+    b.dataset.id = pl.id; b.textContent = '+ ' + pl.name; return b;
+  }));
+  plDrop.hidden = !all.length;
+});
+const endSongDrag = () => { dragSong = null; dragSeq++; plDrop.hidden = true; };
+libList.addEventListener('dragend', endSongDrag);
+plDrop.addEventListener('dragover', e => {
+  const b = e.target.closest('button'); if (!dragSong || !b) return;
+  e.preventDefault(); unmark(plDrop); b.classList.add('dragover');
+});
+plDrop.addEventListener('dragleave', () => unmark(plDrop));
+plDrop.addEventListener('drop', e => {
+  const b = e.target.closest('button'); if (!dragSong || !b) return;
+  e.preventDefault(); e.stopPropagation();
+  const songId = dragSong, listId = b.dataset.id;
+  endSongDrag();
+  playlistTask(async () => {
+    const pl = await addToPlaylist(listId, songId);
+    if (pl) showIsland('In “' + pl.name + '”', 'ok');
+  });
+});
+
+// ---- LRCLIB search picker ----
+let lySeq = 0;
+function closeLySearch() { lySeq++; $('lySearch').hidden = true; $('lyResults').textContent = ''; $('searchLy').setAttribute('aria-expanded', false); }
+function pickLyrics(r, epoch) {
+  if (epoch !== stateEpoch) { closeLySearch(); showIsland('Song changed, search again', 'info'); return; }
+  if (stampOn) setStampMode(false, true);
+  stateEpoch++;
+  lyTxt.value = r.syncedLyrics || r.plainLyrics;
+  lockLyrics();
+  lines = parseLyrics(lyTxt.value);
+  renderLyrics();
+  setLyricOffset(0); // also runs update()
+  closeLySearch(); $('searchLy').focus();
+  showIsland(r.syncedLyrics ? 'Synced lyrics loaded' : 'Plain lyrics loaded', 'ok');
+}
+async function searchLyrics() {
+  const q = $('lyQuery').value.trim(), status = $('lyStatus'), list = $('lyResults');
+  const seq = ++lySeq, epoch = stateEpoch;
+  list.textContent = '';
+  if (!q) { status.textContent = 'Type a title or artist.'; return; }
+  status.textContent = 'Searching…';
+  const found = await lrclib('search', { q }).catch(() => null);
+  if (seq !== lySeq) return; // closed, or a newer search started
+  if (!found) { status.textContent = 'LRCLIB couldn’t be reached. Try again.'; return; }
+  const hits = found.filter(hasLyrics);
+  status.textContent = hits.length ? '' : 'No lyrics found. Try fewer words.';
+  hits.forEach(r => {
+    const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('b'), m = document.createElement('small');
+    b.type = 'button'; t.textContent = r.trackName || 'Untitled';
+    m.textContent = [r.artistName || 'Unknown artist', r.duration ? fmt(r.duration) : '', r.syncedLyrics ? 'Synced' : 'Plain'].filter(Boolean).join(' · ');
+    b.append(t, document.createElement('br'), m);
+    b.addEventListener('click', () => pickLyrics(r, epoch));
+    li.append(b); list.append(li);
+  });
+}
+$('searchLy').addEventListener('click', () => {
+  if (!$('lySearch').hidden) { closeLySearch(); return; }
+  $('lySearch').hidden = false; $('searchLy').setAttribute('aria-expanded', true);
+  $('lyQuery').value = [$('fTitle').value.trim(), $('fArtist').value.trim()].filter(Boolean).join(' ');
+  searchLyrics();
+});
+$('lyGo').addEventListener('click', searchLyrics);
+$('lyClose').addEventListener('click', () => { closeLySearch(); $('searchLy').focus(); });
+$('lyQuery').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchLyrics(); } });
+
 
 // File buttons show the chosen file's name
 [['fAudio', 'Audio'], ['fCover', 'Cover']].forEach(([id, txt]) => {
@@ -2998,7 +3359,7 @@ let introResolve; const introDone = new Promise(r => { introResolve = r; });
     document.body.appendChild(pb);
     pr.t = parseFloat(getComputedStyle(pb).paddingTop) || 0; pr.l = parseFloat(getComputedStyle(pb).paddingLeft) || 0;
     pb.remove();
-    const tx = 22 + pr.l, ty = 18 + pr.t, s = dock / F;
+    const tx = 22 + pr.l, ty = (matchMedia('(max-width:959px)').matches ? 12 : 18) + pr.t, s = dock / F;
     A(brand, [{ transform: 'translate(' + x0 + 'px,' + y0 + 'px) scale(1)' }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')' }], { duration: 1100, easing: 'cubic-bezier(.65,0,.2,1)' });
     A(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 1100, easing: 'ease-in-out' });
     await sleep(250);
@@ -3189,6 +3550,13 @@ function attachLink() {
   }
   const id = ytId(srcUrl), gen = ytGen;
   if (!id) return;
+  // The video's title can arrive after onReady, so this also runs when playback starts. It never replaces a typed title.
+  const useYtTitle = () => {
+    const name = yt && yt.getVideoData && (yt.getVideoData() || {}).title;
+    if (!name || !['', 'Your song title'].includes($('fTitle').value.trim())) return false;
+    $('fTitle').value = $('title').textContent = $('sleeveText').textContent = name;
+    return true;
+  };
   audio.removeAttribute('src'); audio.load();
   ytVol = audio.volume; ytRate = audio.playbackRate; ytOn = true;
   Object.entries(PROXY).forEach(([k, d]) => Object.defineProperty(audio, k, { configurable: true, ...d }));
@@ -3203,19 +3571,20 @@ function attachLink() {
           ytReady = true; yt.setVolume(ytVol * 100); yt.setPlaybackRate(ytRate);
           if (ytTime) yt.seekTo(ytTime, true);
           if (ytWant) yt.playVideo();
-          const name = yt.getVideoData().title;
-          if (name && !$('fTitle').value.trim()) { $('fTitle').value = $('title').textContent = $('sleeveText').textContent = name; }
+          useYtTitle();
+          updateMediaSession();
           fire('loadedmetadata'); fire('durationchange');
           ytTick = setInterval(() => { if (ytWant) fire('timeupdate'); }, 250);
         },
         onStateChange: e => {
           if (gen !== ytGen) return;
-          if (e.data === 1) { fire('durationchange'); fire('playing'); if (!ytWant) setPlaying(true); }
+          if (e.data === 1) { if (useYtTitle()) updateMediaSession(); fire('durationchange'); fire('playing'); if (!ytWant) setPlaying(true); }
           else if (e.data === 2 && ytWant) setPlaying(false);
           else if (e.data === 0) {
             if (audio.loop) { yt.seekTo(0, true); yt.playVideo(); }
             else { setPlaying(false); fire('ended'); }
           }
+          syncMediaState(); updateMediaPosition(true);
         },
         onError: e => {
           if (gen !== ytGen) return;
@@ -3272,6 +3641,184 @@ $('load').addEventListener('click', () => {
   if (!$('fAudio').files[0]) return;
   setPlaying(false); detachLink(); srcUrl = ''; srcType = 'local'; $('fLink').value = '';
 }, true);
+
+// ---- Waveform seekbar ----
+const wave = $('waveSeek'), wctx = wave.getContext('2d'), WAVE_N = 120, WAVE_MAX_BYTES = 80 * 1024 * 1024;
+let waveSrc = '', wavePeaks = null, waveKey = '', waveW = 0, waveH = 44, waveAccent = '', waveAbort = null;
+async function decodePeaks(url, signal) {
+  const stale = () => signal.aborted || url !== waveSrc;
+  try {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const blob = await (await fetch(url, { signal })).blob();
+    if (!OC || blob.size > WAVE_MAX_BYTES || stale()) return;
+    const ctx = new OC(1, 1, 8000); // decodes at a low rate to save memory; needs no tap
+    const data = await blob.arrayBuffer();
+    if (stale()) return;
+    const buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p) p.catch(no); });
+    if (stale()) return; // the song changed while decoding
+    const chans = [...Array(Math.min(2, buf.numberOfChannels))].map((_, c) => buf.getChannelData(c));
+    const size = buf.length / WAVE_N, peaks = [];
+    for (let i = 0; i < WAVE_N; i++) {
+      let max = 0;
+      for (let j = Math.floor(i * size), end = Math.floor((i + 1) * size); j < end; j += 4) for (const d of chans) max = Math.max(max, Math.abs(d[j]));
+      peaks.push(max);
+    }
+    const top = Math.max(...peaks);
+    if (top > 0) { wavePeaks = peaks.map(v => v / top); waveKey = ''; }
+  } catch (e) { if (!stale()) console.warn('himusic: no waveform for this file', e); } // the plain bar stays
+}
+function paintWave() {
+  // only a local file (our own Object URL) is decoded; links, YouTube and the demo timer get the plain bar
+  const src = useAudio && !ytOn && audioUrl && audio.getAttribute('src') === audioUrl ? audioUrl : '';
+  if (src !== waveSrc) {
+    if (waveAbort) waveAbort.abort();
+    waveSrc = src; wavePeaks = null; waveKey = ''; waveAbort = src ? new AbortController() : null;
+    if (src) decodePeaks(src, waveAbort.signal);
+  }
+  if (!wctx || !waveW) return;
+  const d = dur(), p = d > 0 ? Math.min(1, Math.max(0, now() / d)) : 0, key = Math.round(p * waveW * 2) + waveAccent;
+  if (key === waveKey) return;
+  waveKey = key;
+  const rest = 'rgba(255,255,255,.22)';
+  const box = (x, y, w, h) => { wctx.beginPath(); if (wctx.roundRect) wctx.roundRect(x, y, w, h, Math.min(w, h) / 2); else wctx.rect(x, y, w, h); wctx.fill(); };
+  const draw = color => {
+    wctx.fillStyle = color;
+    if (!wavePeaks) { box(0, waveH / 2 - 3, waveW, 6); return; }
+    const step = waveW / WAVE_N;
+    wavePeaks.forEach((v, i) => { const h = Math.max(3, v * waveH); box(i * step, (waveH - h) / 2, Math.max(1, step * .65), h); });
+  };
+  wctx.clearRect(0, 0, waveW, waveH);
+  draw(rest);
+  wctx.save(); wctx.beginPath(); wctx.rect(0, 0, p * waveW, waveH); wctx.clip();
+  wctx.clearRect(0, 0, waveW, waveH); draw(waveAccent); wctx.restore();
+  $('seek').setAttribute('aria-valuetext', fmt(now()) + ' of ' + fmt(d));
+}
+if (wctx) {
+  wave.parentElement.classList.add('wave');
+  const readAccent = () => { waveAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); waveKey = ''; };
+  readAccent();
+  new MutationObserver(readAccent).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+  new ResizeObserver(() => {
+    const k = window.devicePixelRatio || 1;
+    waveW = wave.clientWidth; waveH = wave.clientHeight || 44;
+    wave.width = Math.round(waveW * k); wave.height = Math.round(waveH * k);
+    wctx.setTransform(k, 0, 0, k, 0, 0); waveKey = ''; paintWave();
+  }).observe(wave);
+  const updateBase = update;
+  update = () => { updateBase(); paintWave(); };
+  const scrub = e => { const r = wave.getBoundingClientRect(); if (dur() > 0 && r.width) setTime(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur()); };
+  wave.addEventListener('pointerdown', e => { if (e.button) return; wave.setPointerCapture(e.pointerId); scrub(e); });
+  wave.addEventListener('pointermove', e => { if (wave.hasPointerCapture(e.pointerId)) scrub(e); });
+  $('seek').addEventListener('keydown', e => { // arrows move 5s (Shift 10s)
+    const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (!way) return;
+    e.preventDefault();
+    setTime(Math.min(dur(), Math.max(0, now() + way * (e.shiftKey ? 10 : 5))));
+  });
+}
+
+// ---- Next-track preloader ----
+const preloadAudio = new Audio(); preloadAudio.preload = 'auto';
+let nextPreloadUrl = null, nextPreset = null, preloadSeq = 0, preloadTimer = 0;
+function dropPreload() {
+  preloadAudio.removeAttribute('src'); preloadAudio.load();
+  revoke(nextPreloadUrl); nextPreloadUrl = null; nextPreset = null;
+}
+const samePreload = p => !!nextPreset && !!p.audioBlob && p.id === nextPreset.id && p.audioBlob.size === nextPreset.audioBlob.size && p.audioName === nextPreset.audioName;
+// Hands the preloaded URL to the player, which then owns (and later revokes) it
+function takePreload(p) {
+  if (!nextPreloadUrl || !samePreload(p)) return null;
+  const url = nextPreloadUrl;
+  nextPreloadUrl = null; dropPreload();
+  return url;
+}
+const nextIndex = () => queuePos + 1 < queue.length ? queuePos + 1 : repeatMode === 'all' && queue.length ? 0 : -1;
+async function refreshPreload() {
+  const seq = ++preloadSeq, id = queue[nextIndex()];
+  if (!id || id === currentPresetId) { dropPreload(); return; }
+  let p;
+  try { p = await libTx('readonly', st => st.get(id)); } catch (e) { return; }
+  if (seq !== preloadSeq) return;
+  if (!p || !p.audioBlob) { dropPreload(); return; }
+  if (!samePreload(p)) {
+    dropPreload();
+    try { nextPreloadUrl = URL.createObjectURL(p.audioBlob); } catch (e) { return; }
+    preloadAudio.src = nextPreloadUrl; preloadAudio.load();
+  }
+  nextPreset = p; // always the latest lyrics, cover and settings
+}
+const schedulePreload = () => { preloadSeq++; clearTimeout(preloadTimer); preloadTimer = setTimeout(refreshPreload, 150); };
+// every queue change goes through renderQueue; saves, imports, sync and deletes go through renderLibrary
+const renderQueueBase = renderQueue, renderLibraryBase = renderLibrary, trackEndBase = onTrackEnd;
+renderQueue = () => { schedulePreload(); return renderQueueBase(); };
+renderLibrary = () => { schedulePreload(); return renderLibraryBase(); };
+$('repeat').addEventListener('click', schedulePreload);
+audio.addEventListener('playing', schedulePreload);
+onTrackEnd = () => {
+  const i = nextIndex(), p = nextPreset;
+  if (loopB !== null || stampOn || repeatMode === 'one' || stepping || presetLoading || libBusy || !p || queue[i] !== p.id) { trackEndBase(); return; }
+  // everything is already in memory, so swap and play without waiting on the database
+  try {
+    stateEpoch++;
+    applyPreset(normalizePreset(p));
+    queuePos = i; renderQueue();
+    rememberPreset(p.id); eqWake();
+    if (canFade()) { fadeSet(0); fadeMode = 'wait'; }
+    setPlaying(true);
+    showIsland('Now playing “' + (p.title || 'Untitled') + '”', 'ok');
+  } catch (e) { console.warn('himusic: preloaded swap failed', e); dropPreload(); playAt(i); }
+};
+// One cleanup for when the page is really going away. A page kept in the back/forward cache
+// (e.persisted) can come back with its media still playing, so its URLs are left alone.
+window.addEventListener('pagehide', e => {
+  if (e.persisted) return;
+  clearTimeout(preloadTimer); preloadSeq++; dropPreload();
+  revokeQueueThumbs(); revokeThumbs();
+  if (waveAbort) waveAbort.abort();
+  revoke(coverUrl); revoke(audioUrl); revoke(vUrl);
+  coverUrl = audioUrl = vUrl = null;
+});
+
+// ---- ID3 tags from the picked music file ----
+let tagSeq = 0, coverFromTags = false;
+function setPickedCover(blob, name) {
+  revoke(coverUrl);
+  coverUrl = blob ? URL.createObjectURL(blob) : null;
+  currentCoverBlob = blob; currentCoverName = name; coverFromTags = !!blob;
+  document.documentElement.style.setProperty('--cover', blob ? 'url(' + coverUrl + ')' : 'none');
+  $('sleeve').classList.toggle('has-img', !!blob);
+  tintFromCover(coverUrl);
+  $('fCover').nextElementSibling.textContent = blob ? name : 'Cover';
+  updateMediaSession();
+}
+$('fCover').addEventListener('change', () => { coverFromTags = false; });
+$('fAudio').addEventListener('change', e => {
+  const file = e.target.files[0], seq = ++tagSeq;
+  if (!file) return;
+  const clean = file.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').replace(/^\d{1,3}\s*[.\-]\s*/, '').trim() || 'Untitled';
+  $('fTitle').value = clean; $('fArtist').value = '';
+  // the last file's embedded art must not carry over to this one
+  if (coverFromTags && currentCoverName === 'Embedded cover') setPickedCover(null, '');
+  coverFromTags = false;
+  if (!window.jsmediatags) return; // offline or blocked: the filename is enough
+  const stale = () => seq !== tagSeq || $('fAudio').files[0] !== file;
+  try {
+    window.jsmediatags.read(file, {
+      onSuccess: ({ tags }) => {
+        if (stale()) return;
+        try {
+          const title = (tags.title || '').trim(), artist = (tags.artist || '').trim(), pic = tags.picture;
+          if (title && $('fTitle').value === clean) $('fTitle').value = title;
+          if (artist && !$('fArtist').value) $('fArtist').value = artist;
+          const art = !!(pic && pic.data && pic.data.length && !$('fCover').files[0]);
+          if (art) setPickedCover(new Blob([new Uint8Array(pic.data)], { type: /^image\//.test(pic.format) ? pic.format : 'image/jpeg' }), 'Embedded cover');
+          if (title || artist || art) { $('msg').textContent = 'Loaded tags from file. Press Load song.'; showIsland('Loaded tags from file', 'ok'); }
+        } catch (err) { console.warn('himusic: could not apply tags', err); }
+      },
+      onError: err => console.info('himusic: no readable tags', err && err.type)
+    });
+  } catch (err) { console.warn('himusic: tag reader failed', err); }
+});
 </script>
 <script>
 (() => {
