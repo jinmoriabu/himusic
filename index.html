@@ -594,6 +594,118 @@ input[type=url]{font:inherit;color:var(--ink);background:var(--bg);border:1px so
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#120e1c">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<script>
+window.HM_TOUCH = matchMedia('(pointer: coarse)').matches || /Android/i.test(navigator.userAgent);
+window.HM_LITE = HM_TOUCH || matchMedia('(max-width: 759px)').matches;
+if (HM_TOUCH) document.documentElement.classList.add('touch');
+</script>
+<style>
+.panel,.libitem{contain:layout style paint}
+.qlist li{contain:layout style}
+body.vid-on .bg-frost{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.touch .vglow,html.touch label:has(>#vGl){display:none}
+</style>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+button,summary,[role="button"],[role="tab"],[data-nav],.chip,.qjump,.glass:not(input,textarea),.bubble,.seg button{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable="true"],.line,#lyrics,dialog,[role="dialog"]{-webkit-user-select:text;user-select:text}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<style>
+/* clear "liquid glass" buttons; no !important on backdrop-filter, so the desktop lens still applies */
+body .glass,body .bubble,#play{border:1px solid rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);
+  background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 50%,rgba(255,255,255,.1));
+  box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.75),inset -1.5px -1.5px 1px -1px rgba(255,255,255,.55),inset 0 0 12px rgba(255,255,255,.18),0 6px 18px rgba(10,5,30,.18)}
+/* on: bright blue fill, white icon */
+body .glass[aria-pressed="true"],.playing #play{color:#fff;border-color:rgba(120,225,255,.8);background:rgba(10,165,255,.92)}
+</style>
+<style>
+/* crystal glass: selected top tab and Load & sound drawer */
+/* the header blur moves to ::before, so the tabs can sample and bend what is behind them */
+body .top{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(18,14,28,.45)}
+body .top::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+body .top nav{background:rgba(255,255,255,.04)}
+body .top nav button[aria-pressed="true"],body .top nav button[aria-expanded="true"]{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,0) 50%,rgba(255,255,255,.08));
+  -webkit-backdrop-filter:saturate(180%);backdrop-filter:var(--lens,blur(0px)) saturate(180%) brightness(1.15);
+  box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.9),inset -1.5px -1.5px 1px -1px rgba(255,255,255,.65),inset 0 0 9px rgba(255,255,255,.25)}
+body .pop,body .pop.open{text-shadow:0 1px 3px rgba(0,0,0,.85);
+  background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,0) 40%,rgba(255,255,255,.05)),rgba(20,15,32,.32);
+  -webkit-backdrop-filter:blur(2px) saturate(170%);backdrop-filter:var(--lens,blur(0px)) blur(2px) saturate(170%);
+  border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 2px 1px -1px rgba(255,255,255,.85),inset 0 0 22px rgba(255,255,255,.16),0 -8px 32px rgba(10,5,30,.35)}
+</style>
+<style>
+/* ---- fluid spring motion: only transform and opacity animate ---- */
+:root{--spring-open:cubic-bezier(.32,1.28,.42,1);--spring-settle:cubic-bezier(.22,1,.36,1)}
+*{-webkit-tap-highlight-color:transparent}
+body .bg-frost{transition:opacity 1.4s!important}
+body :is(.glass,.bubble,.play,.tbtn,.chip,.filebtn,.load,.top nav button,.dtabs button,.seg button,.strip button){transition:transform 320ms var(--spring-open),opacity 220ms var(--spring-settle)!important}
+body :is(.glass,.bubble,.play,.tbtn,.chip,.filebtn,.load,.top nav button,.dtabs button,.seg button,.strip button):active:not(:disabled){transform:scale(.93)!important;transition:transform 100ms var(--spring-settle)!important}
+body :is(.top nav button,.dtabs button){transform:scale(.96)}
+body :is(.top nav button[aria-pressed="true"],.top nav button[aria-expanded="true"],.dtabs button[aria-selected="true"]){transform:scale(1)}
+
+body #pop{opacity:0;visibility:hidden;pointer-events:none;transform-origin:center bottom;transform:translate3d(0,28px,0) scale(.94);
+  transition:transform 220ms var(--spring-settle),opacity 220ms var(--spring-settle),visibility 0s linear 220ms!important}
+body #pop.open{opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(0,0,0) scale(1);will-change:transform,opacity;
+  transition:transform 360ms var(--spring-open),opacity 360ms var(--spring-open),visibility 0s!important}
+@media (min-width:960px){
+  body #pop{transform-origin:right top;transform:translate3d(18px,-12px,0) scale(.92)}
+  body #pop.open{transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes hm-pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.pl-pop,#authPop .acard,#welcomeOverlay>*{animation:hm-pop 360ms var(--spring-open) backwards}
+
+@media (hover:none),(pointer:coarse){
+  body :is(.glass,.bubble):hover{transform:none}
+  body :is(.glass,.bubble),body :is(.glass,.bubble):active,#play{-webkit-backdrop-filter:blur(3px) saturate(180%)!important;backdrop-filter:blur(3px) saturate(180%)!important}
+}
+@media (prefers-reduced-motion:reduce){
+  body :is(.glass,.bubble,.play,.tbtn,.chip,.filebtn,.load,.top nav button,.dtabs button,.seg button,.strip button),body :is(.glass,.bubble,.play,.tbtn,.chip,.filebtn,.load,.top nav button,.dtabs button,.seg button,.strip button):hover,body :is(.glass,.bubble,.play,.tbtn,.chip,.filebtn,.load,.top nav button,.dtabs button,.seg button,.strip button):active:not(:disabled),body #pop,body #pop.open{transform:none!important;transition:none!important}
+  .pl-pop,#authPop .acard,#welcomeOverlay>*{animation:none!important}
+}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<style>
+/* ---- volume pill: the whole pill is the slider, the icon sits inside its filled end ---- */
+body #stage .volrow,body .volrow{position:relative;display:block;box-sizing:border-box;width:100%;max-width:260px;height:48px;flex:0 0 auto;margin:4px auto 0;padding:0;border-radius:999px}
+body .volrow #vol{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;height:48px;margin:0;padding:0;border:1px solid var(--line);border-radius:999px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(90deg,var(--accent),var(--accent2)) 0 0/var(--p,100%) 100% no-repeat,linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 55%),var(--panel);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.18)}
+body .volrow #vol::-webkit-slider-runnable-track{height:46px;background:none;border:0}
+body .volrow #vol::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:46px;margin:0;border:0;background:transparent;box-shadow:none}
+body .volrow #vol::-moz-range-track{background:none}
+body .volrow #vol::-moz-range-thumb{width:2px;height:46px;border:0;background:transparent}
+body .volrow #mute{position:absolute;left:4px;top:4px;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:#fff;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;-webkit-tap-highlight-color:transparent}
+body .volrow #mute[data-vol=muted]{color:var(--ink)}
+body .volrow #mute svg{width:20px;height:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+body .volrow #mute::before{display:none}
+body .volrow #mute:focus-visible,body .volrow #vol:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<style>
+/* ---- liquid volume pill: glass surface, wave while sliding, centred label ---- */
+body .volrow{-webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);box-shadow:0 6px 18px rgba(10,5,30,.18)}
+body .volrow::before{content:"";position:absolute;inset:0;z-index:2;border-radius:999px;border:1px solid rgba(255,255,255,.28);pointer-events:none;
+  box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.75),inset -1.5px -1.5px 1px -1px rgba(255,255,255,.55),inset 0 0 12px rgba(255,255,255,.18)}
+body .volrow #vol{border:0;box-shadow:none;background:linear-gradient(90deg,var(--accent),var(--accent2)) 0 0/var(--p,100%) 100% no-repeat,linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 50%,rgba(255,255,255,.1)),color-mix(in srgb,var(--panel) 60%,transparent)}
+.vol-liquid{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s}
+.vol-liquid b{position:relative;display:block;width:var(--p,100%);height:100%;overflow:hidden}
+.vol-liquid i,.vol-liquid u{position:absolute;text-decoration:none;animation:vol-x .9s linear infinite paused}
+.vol-liquid i{left:-48px;top:0;width:calc(100% + 96px);height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 0H48V7Q36 14 24 7T0 7Z' fill='white' fill-opacity='.38'/%3E%3C/svg%3E") repeat-x}
+.vol-liquid u{right:0;top:-32px;width:10px;height:calc(100% + 64px);animation-name:vol-y;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='32'%3E%3Cpath d='M10 0H5Q0 8 5 16T5 32H10Z' fill='white' fill-opacity='.55'/%3E%3C/svg%3E") repeat-y}
+.is-sliding .vol-liquid{opacity:1}
+.is-sliding .vol-liquid :is(i,u){animation-play-state:running}
+@keyframes vol-x{to{transform:translate3d(48px,0,0)}}
+@keyframes vol-y{to{transform:translate3d(0,32px,0)}}
+body .volrow #mute{pointer-events:none}
+body .volrow #mute svg{display:none}
+.vol-label{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none;
+  font:700 1.05rem/1.4 "Nunito","Varela Round","Figtree",system-ui,sans-serif;letter-spacing:.04em;color:var(--ink);opacity:.34;transition:opacity .35s,color .35s}
+.vol-label::after{content:"liquid";position:absolute;inset:0;background:linear-gradient(135deg,#FFD54F,#FF9800,#F57C00);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transition:opacity .35s}
+.vol-label.full-flash{opacity:.95;color:transparent}
+.vol-label.full-flash::after{opacity:1}
+@media (prefers-reduced-motion:reduce){.vol-liquid{display:none}.vol-label,.vol-label::after{transition:none}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -676,6 +788,8 @@ input[type=url]{font:inherit;color:var(--ink);background:var(--bg);border:1px so
         <div class="volrow">
           <button type="button" class="tbtn glass" id="mute" aria-label="Mute" title="Mute (M)" aria-pressed="false" data-vol="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="v1" d="M16 9a4 4 0 010 6"/><path class="v2" d="M18.5 6.5a8 8 0 010 11"/><path class="vx" d="M16 9l6 6M22 9l-6 6"/></svg></button>
           <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+          <span class="vol-liquid" aria-hidden="true"><b><i></i><u></u></b></span>
+          <span class="vol-label" aria-hidden="true">liquid</span>
         </div>
       </div>
       <div class="abrow" role="group" aria-label="A to B loop"><button type="button" class="chip glass" id="loopToggle" aria-expanded="false">Loop</button><button type="button" class="chip glass" id="setA">Set A</button><button type="button" class="chip glass" id="setB" disabled>Set B</button><button type="button" class="chip glass" id="loopClear" disabled>Clear loop</button></div>
@@ -1464,6 +1578,11 @@ function syncMediaState() {
 let mediaPosAt = 0;
 // At most once a second unless forced. `at` is a just-requested seek target that the player may not report yet.
 function updateMediaPosition(force = false, at) {
+  if (!force) {
+    const t = performance.now();
+    if (!$('stage').classList.contains('playing') || t - (updateMediaPosition.last || 0) < 1000) return;
+    updateMediaPosition.last = t;
+  }
   const ms = navigator.mediaSession;
   if (!ms || !ms.setPositionState) return;
   const t = performance.now();
@@ -1907,8 +2026,8 @@ function applyPresetSteps(preset) {
     const vs = preset.videoSettings || {};
     [['vBr', 'br'], ['vCo', 'co'], ['vGl', 'gl'], ['vSp', 'sp']].forEach(([sid, k]) => { if (vs[k] != null) $(sid).value = vs[k]; });
     vUrl = vU;
-    [vid, vid2].forEach(v => { v.muted = true; v.src = vUrl; v.load(); });
-    vid.addEventListener('loadeddata', () => { applyVid(); vid.play().catch(() => {}); vid2.play().catch(() => {}); }, { once: true });
+    (HM_TOUCH ? [vid] : [vid, vid2]).forEach(v => { v.muted = true; v.src = vUrl; v.load(); });
+    vid.addEventListener('loadeddata', () => { applyVid(); vid.play().catch(() => {}); if (!HM_TOUCH) vid2.play().catch(() => {}); }, { once: true });
     document.body.classList.add('vid-on');
     vSet.hidden = false; $('vidOff').hidden = false;
     currentVideoBlob = preset.videoBlob; currentVideoName = preset.videoName || '';
@@ -2144,10 +2263,22 @@ function syncMute() {
   if (linkVid) linkVid.muted = isMuted;
   if (yt && ytReady) { if (isMuted) yt.mute(); else yt.unMute(); }
 }
+// gold flash, only on the step that reaches 100% (not on page load)
+function flashFull(v) {
+  const label = document.querySelector('.vol-label'), was = flashFull.last;
+  flashFull.last = v;
+  if (!label) return;
+  if (v < 1) { clearTimeout(flashFull.timer); label.classList.remove('full-flash'); return; }
+  if (was === undefined || was >= 1) return;
+  clearTimeout(flashFull.timer);
+  label.classList.add('full-flash');
+  flashFull.timer = setTimeout(() => label.classList.remove('full-flash'), 700);
+}
 function paintVol() {
   const v = volCeil(), m = $('mute');
   $('vol').value = v;
-  $('vol').style.setProperty('--p', (v * 100) + '%');
+  $('vol').parentElement.style.setProperty('--p', (v * 100) + '%');
+  flashFull(v);
   m.dataset.vol = v === 0 ? 'muted' : v < 0.5 ? 'low' : 'on';
   m.setAttribute('aria-pressed', String(v === 0));
   m.setAttribute('aria-label', v === 0 ? 'Unmute' : 'Mute');
@@ -2168,6 +2299,45 @@ $('vol').addEventListener('input', e => {
   changeVolume();
 });
 $('mute').addEventListener('click', toggleMute);
+// wave runs while the pointer is down, or briefly after a keyboard step
+(() => {
+  const el = $('vol'), row = el.parentElement;
+  let held = false, timer;
+  const stop = ms => { clearTimeout(timer); timer = setTimeout(() => row.classList.remove('is-sliding'), ms); };
+  const start = () => { clearTimeout(timer); row.classList.add('is-sliding'); };
+  el.addEventListener('pointerdown', e => { if (e.button) return; held = true; start(); });
+  el.addEventListener('input', () => { start(); if (!held) stop(350); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, () => { held = false; stop(250); }));
+  addEventListener('pagehide', () => { held = false; clearTimeout(timer); clearTimeout(flashFull.timer); row.classList.remove('is-sliding'); document.querySelector('.vol-label').classList.remove('full-flash'); });
+})();
+// drag sideways, or up and down; keyboard control stays native
+(() => {
+  const el = $('vol');
+  let drag = null; // { id, x, y, v, w } while a pointer is down
+  const set = v => { el.value = Math.min(1, Math.max(0, v)); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const focus = () => {
+    try { el.focus({ preventScroll: true, focusVisible: false }); }
+    catch (e) { try { el.focus({ preventScroll: true }); } catch (err) {} }
+  };
+  const end = e => { if (drag && e.pointerId === drag.id) drag = null; };
+  el.addEventListener('pointerdown', e => {
+    if (e.button || drag) return; // a second finger doesn't take over
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    e.preventDefault();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, v: (e.clientX - r.left) / r.width, w: r.width };
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    focus();
+    set(drag.v);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.pointerType === 'mouse' && !e.buttons) { drag = null; return; } // the release was missed
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    set(drag.v + (Math.abs(dy) > Math.abs(dx) ? -dy / 160 : dx / drag.w));
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, end));
+})();
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'm' && e.key !== 'M')) return;
   const el = e.target instanceof Element ? e.target : null;
@@ -2196,10 +2366,23 @@ $('lyEarlier').addEventListener('click', () => setLyricOffset(lyricOffset - LY_S
 $('lyLater').addEventListener('click', () => setLyricOffset(lyricOffset + LY_STEP));
 $('lyReset').addEventListener('click', () => setLyricOffset(0));
 
+const bodyKey = () => [...document.body.classList].filter(c => c !== 'playing' && c !== 'loading').sort().join(' ');
+window.bodyKey = bodyKey;
+// one observer for the body classes; panels subscribe with onBodyKey()
+const bodySubs = [], onBodyKey = fn => bodySubs.push(fn);
+let bodySeen = bodyKey();
+new MutationObserver(() => {
+  const k = bodyKey();
+  if (k === bodySeen) return;
+  bodySeen = k;
+  bodySubs.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 function setPlaying(on) {
+  const gen = setPlaying.gen = (setPlaying.gen || 0) + 1;
   if (useAudio) {
-    if (on) audio.play().catch(() => {
-      $('msg').textContent = 'That file couldn’t be played. Try an MP3.';
+    if (on) audio.play().catch(err => {
+      if (gen !== setPlaying.gen) return; // a newer play or pause replaced this one
+      if (!err || err.name !== 'AbortError') $('msg').textContent = err && err.name === 'NotAllowedError' ? 'The browser blocked playback. Tap play again.' : 'That file couldn’t be played. Try an MP3.';
       if (audio.paused) { // a newer play() may already be running
         fadeCancel(); $('stage').classList.remove('playing'); $('play').setAttribute('aria-label', 'Play');
       }
@@ -2244,7 +2427,7 @@ function frame(ts) {
     if (demo.t >= demo.dur) { demo.t = 0; setPlaying(false); onTrackEnd(); }
   }
   if (useAudio) checkLoop();
-  update();
+  if (!document.hidden && ($('stage').classList.contains('playing') || ts - (frame.last || 0) > 250)) { frame.last = ts; update(); }
   requestAnimationFrame(frame);
 }
 
@@ -2265,7 +2448,12 @@ audio.addEventListener('loadedmetadata', update);
 ['loadedmetadata', 'durationchange', 'seeked', 'ratechange', 'emptied'].forEach(n => audio.addEventListener(n, () => updateMediaPosition(true)));
 audio.addEventListener('timeupdate', () => updateMediaPosition());
 audio.addEventListener('timeupdate', checkLoop); // still loops when the tab is in the background
-audio.addEventListener('error', () => { clearLoop(); $('msg').textContent = 'That file couldn’t be loaded. Try an MP3.'; setPop(true); }); // a loop on a song that can't play would be stale
+// pauses from outside the app (calls, audio focus, headphones) update the UI
+audio.addEventListener('pause', () => { if (audio.paused && !audio.ended && !audio.error && $('stage').classList.contains('playing')) setPlaying(false); });
+audio.addEventListener('error', () => {
+  const src = audio.getAttribute('src');
+  if (!audio.error || !src || (srcType === 'url' && src === srcUrl)) return; // stale, detached, or handled by the link fallback
+  setPlaying(false); clearLoop(); $('msg').textContent = 'That file couldn’t be loaded. Try an MP3.'; setPop(true); }); // a loop on a song that can't play would be stale
 
 // Show the artist line only when there is a name; a blank one is hidden so it leaves no gap above the record.
 let loadedSong = null;
@@ -2414,10 +2602,9 @@ $('accentLock').addEventListener('change', e => {
   paintAccent();
 });
 matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change', paintAccent);
-new MutationObserver(paintAccent).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 paintAccent();
 
-if (/Chrome\/|Edg\//.test(navigator.userAgent)) document.documentElement.classList.add('refract');
+if (!HM_LITE && /Chrome\/|Edg\//.test(navigator.userAgent)) document.documentElement.classList.add('refract');
 document.querySelectorAll('.glass,.bubble').forEach(el => {
   el.addEventListener('pointermove', e => {
     const r = el.getBoundingClientRect();
@@ -2491,11 +2678,15 @@ function addLens(el, r, b, s) {
   }).observe(el);
   el.style.setProperty('--lens', 'url(#' + id + ')');
 }
-if (window.CSS && CSS.supports('backdrop-filter', 'url(#a)')) {
+if (!HM_LITE && window.CSS && CSS.supports('backdrop-filter', 'url(#a)')) {
   addLens($('play'), 29, 12, 12);
   addLens($('bubble'), 31, 12, 12);
   addLens($('load'), 22, 10, 10);
-  addLens($('pop'), 26, 22, 22);
+}
+// refraction for the drawer and tabs, on phones too (only Chromium can bend a backdrop)
+if (/Chrome\/|Edg\//.test(navigator.userAgent)) {
+  addLens($('pop'), 22, 28, 40);
+  document.querySelectorAll('.top nav [data-nav]').forEach(b => addLens(b, 16, 12, 16));
 }
 
 lines = parseLyrics(SAMPLE);
@@ -2906,8 +3097,8 @@ $('fVideo').addEventListener('change', e => {
   if (!f) return;
   revoke(vUrl);
   vUrl = URL.createObjectURL(f);
-  [vid, vid2].forEach(v => { v.muted = true; v.src = vUrl; v.load(); });
-  vid.addEventListener('loadeddata', () => { applyVid(); vid.play().catch(() => {}); vid2.play().catch(() => {}); }, { once: true });
+  (HM_TOUCH ? [vid] : [vid, vid2]).forEach(v => { v.muted = true; v.src = vUrl; v.load(); });
+  vid.addEventListener('loadeddata', () => { applyVid(); vid.play().catch(() => {}); if (!HM_TOUCH) vid2.play().catch(() => {}); }, { once: true });
   document.body.classList.add('vid-on');
   vSet.hidden = false; $('vidOff').hidden = false;
   vPick.textContent = f.name;
@@ -2915,7 +3106,7 @@ $('fVideo').addEventListener('change', e => {
   e.target.value = '';
 });
 vid.addEventListener('error', () => { if (vUrl) { say('That video couldn’t be played. Try an MP4 (H.264).'); removeVid(); } });
-setInterval(() => { if (vUrl && !vid.paused && Math.abs(vid.currentTime - vid2.currentTime) > .12) vid2.currentTime = vid.currentTime; }, 1500);
+setInterval(() => { if (!HM_TOUCH && !document.hidden && vUrl && !vid.paused && Math.abs(vid.currentTime - vid2.currentTime) > .12) vid2.currentTime = vid.currentTime; }, 1500);
 
 // Music visualizer: waves, bars or line, driven by the real audio (or a demo signal before a song is loaded)
 const vizC = $('viz'), vctx = vizC.getContext('2d'), vizBox = $('vizOpts');
@@ -3140,7 +3331,7 @@ function vizDraw() {
 }
 function vizLoop(ts) {
   if (!vizOn) return;
-  vizRead(ts / 1000); vizDraw();
+  if (!document.hidden) { vizRead(ts / 1000); vizDraw(); }
   vizRaf = requestAnimationFrame(vizLoop);
 }
 $('vizToggle').addEventListener('change', e => {
@@ -3647,10 +3838,12 @@ const wave = $('waveSeek'), wctx = wave.getContext('2d'), WAVE_N = 120, WAVE_MAX
 let waveSrc = '', wavePeaks = null, waveKey = '', waveW = 0, waveH = 44, waveAccent = '', waveAbort = null;
 async function decodePeaks(url, signal) {
   const stale = () => signal.aborted || url !== waveSrc;
+  if (navigator.connection?.saveData) return;
+  const max = HM_LITE ? 40 * 1024 * 1024 : WAVE_MAX_BYTES;
   try {
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const blob = await (await fetch(url, { signal })).blob();
-    if (!OC || blob.size > WAVE_MAX_BYTES || stale()) return;
+    if (!OC || blob.size > max || stale()) return;
     const ctx = new OC(1, 1, 8000); // decodes at a low rate to save memory; needs no tap
     const data = await blob.arrayBuffer();
     if (stale()) return;
@@ -3675,7 +3868,9 @@ function paintWave() {
     waveSrc = src; wavePeaks = null; waveKey = ''; waveAbort = src ? new AbortController() : null;
     if (src) decodePeaks(src, waveAbort.signal);
   }
-  if (!wctx || !waveW) return;
+  if (!wctx || !waveW || document.hidden) return;
+  if (waveKey && performance.now() - (paintWave.last || 0) < 66) return;
+  paintWave.last = performance.now();
   const d = dur(), p = d > 0 ? Math.min(1, Math.max(0, now() / d)) : 0, key = Math.round(p * waveW * 2) + waveAccent;
   if (key === waveKey) return;
   waveKey = key;
@@ -3693,11 +3888,20 @@ function paintWave() {
   wctx.clearRect(0, 0, waveW, waveH); draw(waveAccent); wctx.restore();
   $('seek').setAttribute('aria-valuetext', fmt(now()) + ' of ' + fmt(d));
 }
+// one observer for theme and accent. paintAccent() writes the root style, so it only runs for a theme change (no loop)
+const readAccent = themed => {
+  if (!wctx) return;
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  if (themed || c !== waveAccent) { waveAccent = c; waveKey = ''; }
+};
+new MutationObserver(records => {
+  const themed = records.some(r => r.attributeName === 'data-theme');
+  if (themed) paintAccent();
+  readAccent(themed);
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+readAccent(true);
 if (wctx) {
   wave.parentElement.classList.add('wave');
-  const readAccent = () => { waveAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); waveKey = ''; };
-  readAccent();
-  new MutationObserver(readAccent).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
   new ResizeObserver(() => {
     const k = window.devicePixelRatio || 1;
     waveW = wave.clientWidth; waveH = wave.clientHeight || 44;
@@ -3706,7 +3910,7 @@ if (wctx) {
   }).observe(wave);
   const updateBase = update;
   update = () => { updateBase(); paintWave(); };
-  const scrub = e => { const r = wave.getBoundingClientRect(); if (dur() > 0 && r.width) setTime(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur()); };
+  const scrub = e => { const r = wave.getBoundingClientRect(); if (dur() > 0 && r.width) { setTime(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur()); update(); } };
   wave.addEventListener('pointerdown', e => { if (e.button) return; wave.setPointerCapture(e.pointerId); scrub(e); });
   wave.addEventListener('pointermove', e => { if (wave.hasPointerCapture(e.pointerId)) scrub(e); });
   $('seek').addEventListener('keydown', e => { // arrows move 5s (Shift 10s)
@@ -3735,6 +3939,7 @@ function takePreload(p) {
 const nextIndex = () => queuePos + 1 < queue.length ? queuePos + 1 : repeatMode === 'all' && queue.length ? 0 : -1;
 async function refreshPreload() {
   const seq = ++preloadSeq, id = queue[nextIndex()];
+  if (document.hidden && lowMem()) { dropPreload(); return; }
   if (!id || id === currentPresetId) { dropPreload(); return; }
   let p;
   try { p = await libTx('readonly', st => st.get(id)); } catch (e) { return; }
@@ -3748,6 +3953,17 @@ async function refreshPreload() {
   nextPreset = p; // always the latest lyrics, cover and settings
 }
 const schedulePreload = () => { preloadSeq++; clearTimeout(preloadTimer); preloadTimer = setTimeout(refreshPreload, 150); };
+const lowMem = () => !!navigator.connection?.saveData || navigator.deviceMemory <= 2;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (lowMem()) { preloadSeq++; clearTimeout(preloadTimer); dropPreload(); } // onTrackEnd then loads from the library
+    if (vUrl) vid.pause();
+  } else {
+    schedulePreload();
+    if (vUrl) { vid.play().catch(() => {}); if (!HM_TOUCH) vid2.play().catch(() => {}); }
+  }
+});
+document.addEventListener('freeze', () => { preloadSeq++; clearTimeout(preloadTimer); dropPreload(); });
 // every queue change goes through renderQueue; saves, imports, sync and deletes go through renderLibrary
 const renderQueueBase = renderQueue, renderLibraryBase = renderLibrary, trackEndBase = onTrackEnd;
 renderQueue = () => { schedulePreload(); return renderQueueBase(); };
@@ -3838,7 +4054,7 @@ $('fAudio').addEventListener('change', e => {
   set.addEventListener('click', e => { e.stopPropagation(); $('bubble').click(); });
   new MutationObserver(() => set.setAttribute('aria-expanded', $('pop').classList.contains('open'))).observe($('pop'), { attributes: true, attributeFilter: ['class'] });
   wide.addEventListener('change', paint); paint();
-  new MutationObserver(paint).observe(body, { attributes: true, attributeFilter: ['class'] });
+  onBodyKey(paint);
   if ($('qPanel').hidden) $('qToggle').click();
 })();
 </script>
@@ -3930,7 +4146,7 @@ $('fAudio').addEventListener('change', e => {
   document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
     if (!wide.matches && map[b.dataset.nav]) body.classList.remove('off-' + b.dataset.nav);
   }));
-  new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ['class'] });
+  onBodyKey(sync);
   sync();
 })();
 </script>
@@ -4215,6 +4431,137 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(err => console.warn('himusic: service worker not registered', err));
   });
 }
+</script>
+<style>
+/* ---- droplet motion: press swells, release wobbles, menus morph out of their button ---- */
+body :is(.glass,.bubble,.play,.tbtn,.chip,.filebtn,.load,.top nav button,.dtabs button,.seg button,.strip button):active:not(:disabled){transform:scale(1.08)!important;transition:transform 160ms var(--spring-settle)!important}
+/* the drawer is moved by script; CSS only keeps it visible long enough to close */
+body #pop,body #pop.open{transform:none!important;transform-origin:50% 50%;transition:opacity 180ms linear 140ms,visibility 0s linear 340ms!important}
+body #pop.open{transition:opacity 120ms linear,visibility 0s!important}
+.pl-pop{animation:none}
+.hm-drop{position:fixed;left:0;top:0;z-index:19;pointer-events:none;border-radius:99px;transform-origin:0 0;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 0 12px rgba(255,255,255,.35)}
+@media (hover:none),(pointer:coarse){body #pop.morph{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(28,21,43,.88)}}
+@media (prefers-reduced-motion:reduce){body :is(button,.glass):active{transform:none!important}body #pop,body #pop.open{transition:none!important}}
+</style>
+<script>
+(() => {
+  if (!Element.prototype.animate) return;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const pop = document.getElementById('pop');
+  const EASE = 'cubic-bezier(.32,1.22,.42,1)', SETTLE = 'cubic-bezier(.22,1,.36,1)';
+  let from = null, tabRect = null, running = null, childAnims = [];
+
+  // capture phase: read positions before the app's own click handlers move anything
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button,summary');
+    if (!b) return;
+    if (!pop.contains(b)) from = b.getBoundingClientRect();
+    if (calm.matches) return;
+    b.animate({ scale: ['1.08', '.93 1.05', '1.05 .97', '.99 1.01', '1'] }, { duration: 520, easing: 'ease-out' });
+    if (b.matches('.top nav [data-nav]')) {
+      const to = b.getBoundingClientRect();
+      if (tabRect && Math.abs(tabRect.left - to.left) > 2) drop(tabRect, to);
+      tabRect = to;
+    }
+  }, true);
+
+  // a droplet that stretches from one tab to the next
+  function drop(a, b) {
+    const d = document.createElement('div');
+    d.className = 'hm-drop';
+    d.style.width = b.width + 'px'; d.style.height = b.height + 'px';
+    document.body.appendChild(d);
+    const at = (x, y, sx, sy) => 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + sx + ',' + sy + ')';
+    const wide = Math.abs(b.left - a.left) + b.width;
+    d.animate([
+      { transform: at(a.left, a.top, a.width / b.width, 1), opacity: 1 },
+      { transform: at(Math.min(a.left, b.left), b.top + b.height * .1, wide / b.width, .8), opacity: 1, offset: .4 },
+      { transform: at(b.left, b.top, 1, 1), opacity: 0 }
+    ], { duration: 460, easing: SETTLE }).onfinish = () => d.remove();
+  }
+  const first = document.querySelector('.top nav [data-nav]');
+  if (first) tabRect = first.getBoundingClientRect();
+
+  // grow a panel out of the button that opened it (or shrink it back in)
+  function morph(el, opening, kids = [], origin = from) {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h || !origin) return null;
+    const box = el === pop ? { left: el.offsetLeft, top: el.offsetTop } : el.getBoundingClientRect();
+    const dx = origin.left + origin.width / 2 - (box.left + w / 2), dy = origin.top + origin.height / 2 - (box.top + h / 2);
+    const k = [
+      { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + origin.width / w + ',' + origin.height / h + ')' },
+      { transform: 'translate3d(' + dx * .4 + 'px,' + dy * .4 + 'px,0) scale(.72,.56)', offset: .4 },
+      { transform: 'translate3d(0,0,0) scale(1,1)' }
+    ];
+    if (!opening) { k.reverse(); k[1].offset = .6; }
+    [...el.children].forEach(c => kids.push(c.animate({ opacity: opening ? [0, 0, 1] : [1, 0, 0] }, { duration: opening ? 420 : 300 })));
+    return el.animate(k, { duration: opening ? 480 : 340, easing: opening ? EASE : SETTLE });
+  }
+  function stopMorph() {
+    const old = [running, ...childAnims];
+    running = null; childAnims = [];
+    old.forEach(x => x && x.cancel());
+    pop.classList.remove('morph');
+  }
+  let wasOpen = pop.classList.contains('open');
+  new MutationObserver(() => {
+    const open = pop.classList.contains('open');
+    if (open === wasOpen) return;
+    wasOpen = open;
+    stopMorph();
+    if (calm.matches) return;
+    let anim = null;
+    try {
+      pop.classList.add('morph');
+      anim = running = morph(pop, open, childAnims);
+    } finally {
+      if (!anim) stopMorph(); // nothing to animate, or it threw
+    }
+    if (!anim) return;
+    // cancel events arrive late: a replaced animation must not clear the new one's .morph
+    anim.onfinish = anim.oncancel = () => { if (running === anim) { running = null; childAnims = []; pop.classList.remove('morph'); } };
+  }).observe(pop, { attributes: true, attributeFilter: ['class'] });
+
+  const menu = document.getElementById('plMenu');
+  // the playlist menu keeps its own animations, apart from the drawer's
+  let plAnim = null, plKids = [], plGhost = null, plSpot = null;
+  function stopMenu() {
+    const old = [plAnim, ...plKids], ghost = plGhost;
+    plAnim = plGhost = null; plKids = [];
+    old.forEach(x => x && x.cancel());
+    if (ghost) ghost.remove();
+  }
+  // closed <details> content is not drawn, so the exit plays on an inert copy
+  function closeGhost(list, trigger) {
+    const spot = plSpot, t = trigger.getBoundingClientRect();
+    if (!spot || !t.width) return;
+    const wrap = document.createElement('div'), copy = list.cloneNode(true);
+    wrap.className = menu.className; wrap.inert = true; wrap.setAttribute('aria-hidden', 'true');
+    [copy, ...copy.querySelectorAll('[id]')].forEach(n => n.removeAttribute('id'));
+    Object.assign(copy.style, { position: 'fixed', left: t.left + spot.dx + 'px', top: t.top + spot.dy + 'px', right: 'auto', bottom: 'auto',
+      width: spot.w + 'px', height: spot.h + 'px', margin: '0', boxSizing: 'border-box', overflow: 'hidden', zIndex: '40',
+      pointerEvents: 'none', font: spot.font, color: spot.color });
+    const tip = copy.querySelector('.pl-tip'), rename = list.querySelector('#plRename');
+    if (tip && rename && rename.hidden) tip.style.display = 'block'; // that rule depends on an id the copy lacks
+    wrap.appendChild(copy); document.body.appendChild(wrap);
+    plGhost = wrap;
+    const anim = plAnim = morph(copy, false, plKids, t);
+    if (!anim) return stopMenu();
+    anim.onfinish = anim.oncancel = () => { if (plAnim === anim) stopMenu(); };
+  }
+  if (menu) menu.addEventListener('toggle', () => {
+    const list = menu.querySelector('.pl-pop'), trigger = menu.querySelector('summary');
+    stopMenu();
+    if (!list || !trigger) return;
+    if (!menu.open) { if (!calm.matches) closeGhost(list, trigger); plSpot = null; return; }
+    const r = list.getBoundingClientRect(), t = trigger.getBoundingClientRect(), css = getComputedStyle(list);
+    plSpot = { dx: r.left - t.left, dy: r.top - t.top, w: r.width, h: r.height, font: css.font, color: css.color };
+    if (calm.matches) return;
+    const anim = plAnim = morph(list, true, plKids, t);
+    if (anim) anim.onfinish = anim.oncancel = () => { if (plAnim === anim) { plAnim = null; plKids = []; } };
+  });
+})();
 </script>
 </body>
 </html>
