@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.jinmoriabu.twa",
+        "sha256_cert_fingerprints": ["DC:CB:87:BD:BE:0A:58:60:7C:5C:36:35:5B:75:74:E0:F3:59:28:55:2F:1B:1A:60:B7:BB:EC:C1:9B:B6:3B:A0"]
+      }
+    }]
