@@ -2509,6 +2509,7 @@ function update() {
   }
 }
 
+const lyricsShown = () => lines.length > 0 && $('lyrics').getClientRects().length > 0;
 function frame(ts) {
   if (!useAudio && demo.playing) {
     demo.t += (ts - demo.last) / 1000 * rate; demo.last = ts;
@@ -2516,7 +2517,9 @@ function frame(ts) {
     if (demo.t >= demo.dur) { demo.t = 0; setPlaying(false); onTrackEnd(); }
   }
   if (useAudio) checkLoop();
-  if (!document.hidden && ($('stage').classList.contains('playing') || ts - (frame.last || 0) > 250)) { frame.last = ts; update(); }
+  // a playing video in the Player needs far fewer screen updates than one per frame
+  const cls = $('stage').classList, gap = !cls.contains('playing') ? 250 : ytOn && cls.contains('vid-deck') ? (lyricsShown() ? 250 : 500) : 0;
+  if (!document.hidden && ts - (frame.last || 0) >= gap) { frame.last = ts; update(); }
   requestAnimationFrame(frame);
 }
 
@@ -3945,7 +3948,11 @@ function attachLink() {
           useYtTitle();
           updateMediaSession();
           fire('loadedmetadata'); fire('durationchange');
-          ytTick = setInterval(() => { if (ytWant) fire('timeupdate'); }, 250);
+          let skip = false;
+          ytTick = setInterval(() => { // every 500ms with lyrics on screen, otherwise every second
+            skip = !skip && !lyricsShown();
+            if (ytWant && !skip) fire('timeupdate');
+          }, 500);
         },
         onStateChange: e => {
           if (gen !== ytGen) return;
@@ -4787,6 +4794,9 @@ body #pop :is(input:not([type=range],[type=checkbox],[type=radio],[type=file]),t
 .deck-video iframe{display:block;width:100%;height:100%;border:0}
 @media (max-width:959px){body:not([data-view="player"]) #stage.has-vid{display:block;position:fixed;left:-9999px;top:0;width:340px}}
 @media (prefers-reduced-motion:reduce){#setSide,#setSide.open{transition:none}}
+/* video playing in the Player: drop the costly blur layers so the phone can spend the GPU on decoding */
+body:has(#stage.vid-deck.playing) .lights,body:has(#stage.vid-deck.playing) .bg-frost{display:none!important}
+body:has(#stage.vid-deck.playing) :is(.panel,.strip),body:has(#stage.vid-deck.playing) .top::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 <script>
 (() => {
