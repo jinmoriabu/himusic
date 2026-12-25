@@ -3938,7 +3938,7 @@ function attachLink() {
   loadYtApi().then(() => {
     if (gen !== ytGen) return;
     yt = new YT.Player('ytMount', {
-      width: 320, height: 200, videoId: id, playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+      width: 320, height: 200, videoId: id, playerVars: { playsinline: 1, rel: 0, origin: location.origin, controls: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0 },
       events: {
         onReady: () => {
           if (gen !== ytGen) return;
@@ -4788,7 +4788,10 @@ body #pop :is(input:not([type=range],[type=checkbox],[type=radio],[type=file]),t
 #setBtn:focus-visible,#setClose:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .deck-video{position:absolute;left:-9999px;top:0;width:320px;height:200px}
 #stage.vid-deck .deck{display:none}
-#stage.vid-deck .deck-video{position:relative;left:auto;width:min(100%,460px);height:auto;aspect-ratio:16/9;min-height:200px;margin:0 auto 24px;border-radius:12px;overflow:hidden;background:#000}
+#stage.vid-deck .deck-video{position:relative;left:auto;width:min(100%,460px);height:auto;aspect-ratio:16/9;min-height:200px;margin:0 auto 24px;border-radius:14px;overflow:hidden;background:#000}
+/* YouTube takes no taps (himusic's controls drive it) and is zoomed to crop the edges */
+#stage.vid-deck .deck-video iframe{pointer-events:none;transform:scale(1.22);transform-origin:center center}
+#stage.vid-deck .deck-video[role="button"]{cursor:pointer}
 .deck-video::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;pointer-events:none;background:linear-gradient(transparent,rgba(18,14,28,.85))}
 .deck-video #ytBox{position:static;width:100%;height:100%;border-radius:0}
 .deck-video iframe{display:block;width:100%;height:100%;border:0}
@@ -4811,7 +4814,17 @@ body:has(#stage.vid-deck.playing) :is(.panel,.strip),body:has(#stage.vid-deck.pl
     stage.classList.toggle('vid-deck', video && toggle.checked && !failed);
     ytShow.hidden = !(video && !toggle.checked && !failed);
     ytShow.textContent = 'Show video';
+    // a YouTube picture is a play/pause button; a direct video file keeps its own controls
+    const tap = video && srcType === 'youtube' && toggle.checked && !failed;
+    if (tap) { box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Play or pause video'); }
+    else ['tabindex', 'role', 'aria-label'].forEach(a => box.removeAttribute(a));
   };
+  box.addEventListener('click', () => { if (box.getAttribute('role') === 'button') setPlaying(!playing()); });
+  box.addEventListener('keydown', e => {
+    if (box.getAttribute('role') !== 'button' || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); e.stopPropagation(); // so a page-wide space shortcut can't toggle it back
+    if (!e.repeat) setPlaying(!playing());
+  });
   const baseAttach = attachLink, baseDetach = detachLink;
   attachLink = () => { failed = false; baseAttach(); sync(); };
   detachLink = () => { baseDetach(); failed = false; sync(); };
