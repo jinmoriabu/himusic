@@ -746,6 +746,7 @@ input,textarea,[contenteditable]:not([contenteditable="false"]){-webkit-user-sel
 <div class="sethead"><h2 id="setH">Settings</h2><button type="button" id="setClose" aria-label="Close settings">✕</button></div>
 <label class="sw"><span>Disc video screen<small>Show video in place of the disc</small></span><input type="checkbox" role="switch" id="discVideo" checked></label>
 <label class="sw"><span>Clean video titles<small>Hide “Official Video” and similar tags</small></span><input type="checkbox" role="switch" id="cleanTitles" checked></label>
+<label class="sw"><span>Smart Guardian<small>Quietly fixes stalls and keeps things tidy</small></span><input type="checkbox" role="switch" id="guardianToggle" checked></label>
 <label class="sl"><span>Glass opacity<b id="uiOpacityV">72%</b></span><input type="range" id="uiOpacity" min="0" max="100" step="1" value="72"></label>
 <label class="sw"><span>Library</span><input type="checkbox" role="switch" id="showLib" checked></label>
 <label class="sw"><span>Queue</span><input type="checkbox" role="switch" id="showQ" checked></label>
@@ -2456,7 +2457,7 @@ $('lyEarlier').addEventListener('click', () => setLyricOffset(lyricOffset - LY_S
 $('lyLater').addEventListener('click', () => setLyricOffset(lyricOffset + LY_STEP));
 $('lyReset').addEventListener('click', () => setLyricOffset(0));
 
-const bodyKey = () => [...document.body.classList].filter(c => c !== 'playing' && c !== 'loading').sort().join(' ');
+const bodyKey = () => [...document.body.classList].filter(c => c !== 'playing' && c !== 'loading' && c !== 'low-gpu').sort().join(' ');
 window.bodyKey = bodyKey;
 // one observer for the body classes; panels subscribe with onBodyKey()
 const bodySubs = [], onBodyKey = fn => bodySubs.push(fn);
@@ -3986,7 +3987,7 @@ function attachLink() {
           fire('loadedmetadata'); fire('durationchange');
           let skip = false;
           ytTick = setInterval(() => { // every 500ms with lyrics on screen, otherwise every second
-            skip = !skip && !lyricsShown();
+            skip = !skip && (!lyricsShown() || document.body.classList.contains('low-gpu'));
             if (ytWant && !skip) fire('timeupdate');
           }, 500);
         },
@@ -4002,7 +4003,9 @@ function attachLink() {
         },
         onError: e => {
           if (gen !== ytGen) return;
+          const wanted = ytWant;
           setPlaying(false); window.hmVideoFail();
+          if (wanted) window.himusicGuardian?.videoError();
           note(e.data === 101 || e.data === 150 ? 'This video doesn’t allow playing outside YouTube' : 'YouTube couldn’t play that video', 'error');
         }
       }
@@ -4826,7 +4829,7 @@ body #pop :is(input:not([type=range],[type=checkbox],[type=radio],[type=file]),t
 #stage.vid-deck .deck{display:none}
 .vid-head{display:none;align-items:center;justify-content:flex-end;gap:6px;width:min(100%,460px);margin:0 auto 8px}
 #stage.has-vid .vid-head{display:flex}
-#vidKind{margin-right:auto;font-size:.72rem;padding:2px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+#vidKind{margin-right:auto;font-size:.72rem;padding:4px 11px;border-radius:99px;color:var(--ink)}
 .vid-head .chip[hidden]{display:none}
 #stage.vid-deck.vid-fit .deck-video iframe{transform:none}
 #stage.vid-deck .deck-video{position:relative;left:auto;width:min(100%,460px);height:auto;aspect-ratio:16/9;min-height:200px;margin:0 auto 24px;border-radius:14px;overflow:hidden;background:#000}
@@ -4850,7 +4853,7 @@ body:has(#stage.vid-deck.playing) :is(.panel,.strip),body:has(#stage.vid-deck.pl
   stage.querySelector('.deck').after(box);
   const head = document.createElement('div');
   head.className = 'vid-head';
-  head.innerHTML = '<span id="vidKind"></span><button type="button" class="chip" id="vidMode"></button><button type="button" class="chip" id="vidFit"></button>';
+  head.innerHTML = '<span id="vidKind" class="glass"></span><button type="button" class="chip glass" id="vidMode"></button><button type="button" class="chip glass" id="vidFit"></button>';
   box.before(head);
   const [kind, mode, fit] = head.children;
   let fill = true;
@@ -5330,6 +5333,125 @@ body.off-strip .strip-sheet{display:none}
     const { source_url: url } = parseLink($('fLink').value);
     if (url && url === srcUrl) newTrack();
   });
+})();
+</script>
+<style>
+/* Smart Guardian: only while a video is struggling */
+body.low-gpu .bg,body.low-gpu .lights,body.low-gpu .bg-frost{display:none!important}
+body.low-gpu *,body.low-gpu *::before,body.low-gpu *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+</style>
+<script>
+window.himusicGuardian = (() => {
+  const KEY = 'himusic_guardian', box = $('guardianToggle'), body = document.body;
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  let on = true, timer = 0, ticks = 0, slow = 0, sampling = false, stalledAt = 0, retried = '', skips = 0, seen = '';
+  try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+  const log = (...a) => { console.groupCollapsed('[Guardian]', a[0]); if (a.length > 1) console.log(...a.slice(1)); console.groupEnd(); };
+  const videoUp = () => $('stage').classList.contains('vid-deck') && $('stage').classList.contains('playing') && !document.hidden;
+
+  // performance: short frame samples, only while a video plays on a phone
+  function govern() {
+    if (!videoUp()) { slow = 0; body.classList.remove('low-gpu'); return; }
+    if (!mobile || sampling || body.classList.contains('low-gpu')) return;
+    sampling = true;
+    let last = 0, n = 0, late = 0;
+    requestAnimationFrame(function step(t) {
+      if (last && t - last > 34) late++;
+      last = t;
+      if (++n <= 30 && videoUp()) return requestAnimationFrame(step);
+      sampling = false;
+      if (n <= 30) return;
+      slow = late > 8 ? slow + 1 : 0;
+      if (on && slow >= 3) { body.classList.add('low-gpu'); log('frames dropping, lighter visuals'); }
+    });
+  }
+
+  // playback: one reload for a stuck video, then move on
+  function skipOn() {
+    const i = nextIndex();
+    if (i < 0 || i === queuePos || skips >= 3) { setPlaying(false); return; }
+    skips++; log('skipping a video that would not play');
+    playAt(i);
+  }
+  function watch() {
+    if (!ytOn || srcType !== 'youtube' || !ytReady || !playing() || document.hidden || !navigator.onLine) { stalledAt = 0; return; }
+    const state = yt.getPlayerState();
+    if (state !== 3 && state !== -1) { stalledAt = 0; if (state === 1) skips = 0; return; }
+    stalledAt = stalledAt || Date.now();
+    if (Date.now() - stalledAt < 8000) return;
+    stalledAt = 0;
+    if (retried !== srcUrl) {
+      retried = srcUrl; log('video stuck, reloading once');
+      yt.loadVideoById({ videoId: ytId(srcUrl), startSeconds: yt.getCurrentTime() || 0 });
+    } else if (state === 3) skipOn();
+    else setPlaying(false); // never started: the phone probably wants a tap, so don't run through the queue
+  }
+
+  // titles: only obvious upload tags on the song on screen; saved songs are not rewritten
+  const TAGS = /\s*[([]\s*(?:official(?: (?:music |lyric )?(?:video|audio))?|mv|m\/v)\s*[)\]]|\s*-\s*topic$|vevo$/gi;
+  function tidy() {
+    const t = $('fTitle'), a = $('fArtist');
+    if (!cleanTitles || presetLoading || document.activeElement === t || document.activeElement === a) return;
+    const key = t.value + '\n' + a.value;
+    if (key === seen) return;
+    seen = key;
+    const title = t.value.replace(TAGS, '').trim() || t.value, artist = a.value.replace(TAGS, '').trim() || a.value;
+    if (title === t.value && artist === a.value) return;
+    if (!rawMeta) rawNote(t.value, a.value);
+    if (title !== t.value) { t.value = $('title').textContent = $('sleeveText').textContent = title; }
+    if (artist !== a.value) { a.value = artist; setArtist(artist); }
+    seen = title + '\n' + artist;
+    updateMediaSession();
+  }
+
+  // queue: drop repeats and songs that no longer exist. Playlists and the library are never touched
+  async function queueTidy() {
+    if (!sessionReady || stepping || presetLoading || libBusy || !queue.length) return;
+    const before = queue.join('\n');
+    const have = new Set(await libTx('readonly', st => st.getAllKeys()));
+    if (!have.size || before !== queue.join('\n') || stepping || presetLoading || libBusy) return;
+    const current = queue[queuePos], kept = new Set();
+    const next = queue.filter((id, i) => {
+      if (!have.has(id) || kept.has(id) || (id === current && i !== queuePos)) return false;
+      kept.add(id); return true;
+    });
+    if (next.length === queue.length) return;
+    const passed = queue.slice(0, queuePos + 1).filter((id, i) => next.includes(id) && (id !== current || i === queuePos)).length;
+    log('queue tidied', queue.length - next.length);
+    queue = next; queuePos = Math.min(next.length, new Set(passed ? next.slice(0, passed) : []).size) - 1;
+    if (next.includes(current)) queuePos = next.indexOf(current);
+    queueOrder = queueOrder.filter((id, i) => have.has(id) && queueOrder.indexOf(id) === i);
+    saveSession(); renderQueue();
+  }
+
+  // storage: clear an unreadable session and check for an app update. No user data is deleted
+  function storageTidy() {
+    try { const raw = localStorage.getItem(SESSION_KEY); if (raw) JSON.parse(raw); }
+    catch (e) { try { localStorage.removeItem(SESSION_KEY); log('removed an unreadable session'); } catch (x) {} }
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  }
+
+  const safe = job => { try { Promise.resolve(job()).catch(e => log(job.name + ' failed', e)); } catch (e) { log(job.name + ' failed', e); } };
+  function run() {
+    if (!on) return;
+    ticks++;
+    safe(govern); safe(watch);
+    if (ticks % 3 === 0) safe(tidy);
+    if (ticks % 30 === 5) safe(queueTidy);
+    if (ticks % 900 === 10) safe(storageTidy);
+  }
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 0));
+  function start() {
+    clearInterval(timer); stalledAt = 0; slow = 0;
+    if (on) timer = setInterval(() => idle(run, { timeout: 1000 }), 2000);
+    else body.classList.remove('low-gpu');
+  }
+  box.checked = on;
+  box.addEventListener('change', () => { on = box.checked; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} start(); });
+  // drop the lighter visuals the moment the video pauses or leaves the screen
+  new MutationObserver(() => { if (!videoUp()) body.classList.remove('low-gpu'); }).observe($('stage'), { attributes: true, attributeFilter: ['class'] });
+  start();
+  return { videoError: () => { if (on) setTimeout(skipOn, 1200); }, run };
 })();
 </script>
 </body>
