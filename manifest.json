@@ -3,6 +3,7 @@
   "short_name": "himusic",
   "description": "frosted-glass local-first music player with synced lyrics and cloud accounts",
   "start_url": "/himusic/",
+  "id": "/himusic/",
   "scope": "/himusic/",
   "display": "standalone",
   "orientation": "portrait-primary",
