@@ -607,7 +607,7 @@ html.touch .vglow,html.touch label:has(>#vGl){display:none}
 <style>
 *{-webkit-tap-highlight-color:transparent}
 button,summary,[role="button"],[role="tab"],[data-nav],.chip,.qjump,.glass:not(input,textarea),.bubble,.seg button{-webkit-user-select:none;user-select:none}
-input,textarea,[contenteditable="true"],.line,#lyrics,dialog,[role="dialog"]{-webkit-user-select:text;user-select:text}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style>
 <style>
@@ -716,6 +716,11 @@ body .volrow #mute svg{display:none}
 .vol-label::before{content:"liquid";position:absolute;inset:0;color:#ffb300;text-shadow:0 0 4px #fff6c2,0 0 10px #ffd54f,0 0 18px #ffb300,0 0 30px #ff9800,0 0 44px #ff6d00;opacity:0;transform:scale(1);transition:opacity .5s,transform .5s}
 .vol-label.full-flash::before{opacity:1;transform:scale(1.08);transition:opacity .15s,transform .25s}
 @media (prefers-reduced-motion:reduce){.vol-liquid{display:none}.vol-label,.vol-label::after{transition:none}}
+</style>
+<style>
+/* no blue highlight on page text; typing boxes can still be selected */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]:not([contenteditable="false"]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </style>
 </head>
 <body>
@@ -868,7 +873,7 @@ body .volrow #mute svg{display:none}
           <label class="sl"><span>Speed<b id="vSpV">1.00×</b></span><input type="range" id="vSp" min="25" max="200" value="100"></label>
         </div>
       </div></div>
-<div class="form" role="tabpanel" id="tp-ly" aria-labelledby="tab-ly"><div class="pick"><span>Lyrics</span>
+<div class="form" role="tabpanel" id="tp-ly" aria-labelledby="tab-ly"><label class="sw" style="border-top:0;padding-top:0"><span>Auto-find lyrics<small>Search LRCLIB automatically when loading a song</small></span><input type="checkbox" role="switch" id="autoLyToggle" checked></label><div class="pick"><span>Lyrics</span>
         <div class="lybtns">
           <button type="button" class="filebtn glass" id="findLy"><span>Find lyrics</span></button>
           <button type="button" class="filebtn glass" id="searchLy" aria-expanded="false"><span>Search lyrics</span></button>
@@ -1450,10 +1455,10 @@ async function renderLibrary() {
       } else del.disabled = false; // the error is already shown by the helper
     });
     meta.tabIndex = 0; meta.setAttribute('role', 'button'); meta.setAttribute('aria-label', 'Load “' + name + '”' + (p.tags.length ? ', tags: ' + p.tags.join(', ') : ''));
-    li.addEventListener('click', e => { if (!e.target.closest('button')) loadPreset(p.id, name, li); });
+    li.addEventListener('click', e => { if (!e.target.closest('button')) loadPreset(p.id, name, li).then(ok => ok && setPlaying(true)); });
     meta.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault(); loadPreset(p.id, name, li);
+      e.preventDefault(); loadPreset(p.id, name, li).then(ok => ok && setPlaying(true));
     });
     const acts = document.createElement('span'); acts.className = 'libacts';
     const q = document.createElement('button'); q.type = 'button'; q.className = 'libq'; q.textContent = '⤵';
@@ -2104,10 +2109,25 @@ function applyPresetSteps(preset) {
   updateMediaSession();
 }
 
+// iPhone browsers only let audio start from inside a tap, and reading a saved song from the library takes too long for that.
+// Starting the player once during the tap itself unlocks it, so the song can start when it has loaded.
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioUnlocked || ytOn || $('stage').classList.contains('playing')) return;
+  if (navigator.userActivation && !navigator.userActivation.isActive) return;
+  audioUnlocked = true;
+  countedId = currentPresetId; // this silent start is not a listen
+  if (!audio.getAttribute('src')) audio.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+  const p = audio.play();
+  if (p) p.catch(err => { if (err && err.name === 'NotAllowedError') audioUnlocked = false; });
+  audio.pause();
+}
+
 // Clicking a saved row loads the whole preset into the player.
 async function loadPreset(id, name, li, { keepPop = false } = {}) {
   if (selectMode && li) { if (!picked.delete(id)) picked.add(id); paintPicks(); return; } // tapping a row selects it
   if (presetLoading || libBusy) return; // never overlaps a save or another load
+  unlockAudio(); // must run before the first await
   presetLoading = true; stateEpoch++;
   if (li) li.classList.add('loading');
   showIsland('Loading “' + name + '”…', 'busy');
@@ -2123,7 +2143,7 @@ async function loadPreset(id, name, li, { keepPop = false } = {}) {
     applyPreset(preset);
     eqWake(); // a preset load is a tap (or a queue advance after one); the startup restore skips this
     rememberPreset(preset.id);
-    $('msg').textContent = preset.audioBlob ? 'Loaded “' + title + '”. Press play.' : 'Loaded “' + title + '” with the preview timer. Add a music file to hear your song.';
+    $('msg').textContent = preset.audioBlob ? 'Loaded “' + title + '”.' : 'Loaded “' + title + '” with the preview timer. Add a music file to hear your song.';
     showIsland('Loaded “' + title + '”', 'ok');
     if (!keepPop) setPop(false);
     return true;
@@ -2556,10 +2576,11 @@ $('load').addEventListener('click', () => {
   lines = parseLyrics(formVal('fLyrics'));
   renderLyrics(); update();
   updateMediaSession();
-  $('msg').textContent = song ? 'Loaded. Press play.' : 'Loaded with the preview timer. Add a music file to hear your song.';
+  $('msg').textContent = song ? 'Loaded.' : 'Loaded with the preview timer. Add a music file to hear your song.';
   $('stage').scrollIntoView({ behavior: 'smooth' });
   setPop(false);
-  if (song) clearLoadForm(title, artist);
+  if (song || srcUrl) clearLoadForm(title, artist);
+  if (song) { eqWake(); vizResume(); setPlaying(true); }
 });
 
 const COLORS = ['#7A3FA8', '#E0568A', '#F2B84B', '#3FB8AF', '#5B7CFA'];
@@ -2765,6 +2786,7 @@ requestAnimationFrame(frame);
 
 // Lyrics tools: Whisper (runs in the browser) and import from a local file
 const lyBox = $('lybox'), lyTxt = $('fLyrics');
+let lyGiven = false; // lyrics the person supplied for the next song to load
 
 // Find lyrics on LRCLIB (free, no key): an exact match first, then a search
 async function lrclib(path, params) {
@@ -2814,7 +2836,7 @@ async function findLyrics() {
   }
 }
 $('findLy').addEventListener('click', findLyrics);
-function lockLyrics() { if (stampOn) setStampMode(false, true); lyBox.classList.add('has'); lyBox.classList.remove('editing'); lyTxt.readOnly = true; $('editLy').setAttribute('aria-label', 'Edit lyrics'); }
+function lockLyrics() { if ($('fAudio').files[0]) lyGiven = true; if (stampOn) setStampMode(false, true); lyBox.classList.add('has'); lyBox.classList.remove('editing'); lyTxt.readOnly = true; $('editLy').setAttribute('aria-label', 'Edit lyrics'); }
 $('editLy').addEventListener('click', () => {
   const edit = !lyBox.classList.contains('editing');
   lyBox.classList.toggle('editing', edit);
@@ -2836,6 +2858,7 @@ $('fImport').addEventListener('change', async e => {
   const allTimed = out.every(o => o.t !== null);
   if (allTimed && out.some((o, i) => i && o.t < out[i - 1].t)) out.sort((a, b) => a.t - b.t);
   lyTxt.value = out.map(stampLine).join('\n');
+  lyGiven = true;
   lockLyrics();
   say('Imported ' + f.name + '. Press Load song to use it.');
 });
@@ -3962,6 +3985,7 @@ cleanPreset = p => ({ ...cleanBase(p), ...linkOf(p) });
 savePreset = (extra = {}) => saveBase({ source_url: srcUrl, source_type: srcType, ...extra });
 applyPresetSteps = preset => {
   held = {};
+  lyGiven = false;
   detachLink();
   applyBase(preset);
   ({ source_url: srcUrl, source_type: srcType } = { source_url: '', source_type: 'local', ...linkOf(preset) });
@@ -5026,7 +5050,7 @@ body .top nav button:is([aria-pressed],[aria-expanded]){background:transparent;b
 /* ---- Sound & Backdrop: Audio and Visualizer glass cards (no backdrop-filter: #pop does the blur) ---- */
 body #stripSheet .sheet-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 body #stripSheet .dsec:is([aria-labelledby="h-audio"],[aria-labelledby="h-viz"]){box-sizing:border-box;min-width:0;grid-template-columns:minmax(0,1fr);margin:0;padding:14px 16px;
-  background:rgba(34,26,52,calc(var(--panel-alpha,.72) - .16));border:1px solid rgba(205,186,232,.16);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  background:rgba(34,26,52,calc(var(--pop-alpha,.56) * .6));border:1px solid rgba(205,186,232,.16);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 body #stripSheet .dsec>*{min-width:0;max-width:100%}
 body #stripSheet .dsec .seg{flex-wrap:wrap;border-radius:22px}
 body #stripSheet .dsec input[type=range]{width:100%;min-width:0}
@@ -5035,7 +5059,7 @@ body #stripSheet .dsec input[type=range]{width:100%;min-width:0}
 /* ---- pull-up sheet above the bottom strip: only transform and opacity move ---- */
 .strip-sheet{position:fixed;left:0;right:0;margin:0 auto;z-index:24;width:calc(100% - 20px);max-width:560px;box-sizing:border-box;display:flex;flex-direction:column;
   bottom:calc(92px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
-  color:var(--ink);background:linear-gradient(var(--panel),var(--panel)),rgba(20,15,32,.7);border:1px solid rgba(205,186,232,.18);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.35);
+  color:var(--ink);background:rgba(34,26,52,var(--pop-alpha,.56));text-shadow:0 1px 2px rgba(8,4,18,.9);border:1px solid rgba(205,186,232,.18);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.35);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent;
   opacity:0;visibility:hidden;transform:translate3d(0,40%,0);transition:transform 380ms var(--spring-open),opacity 220ms var(--spring-settle),visibility 0s linear 380ms}
 .strip-sheet.open{opacity:1;visibility:visible;transform:translate3d(0,0,0);transition-delay:0s}
@@ -5045,6 +5069,11 @@ body #stripSheet .dsec input[type=range]{width:100%;min-width:0}
 .strip button.sheet-grab[aria-expanded="true"]:not(:focus-visible){opacity:0}
 .sheet-body{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:4px 12px 14px}
 #strip{touch-action:none}
+/* grab line: shows the strip can be pulled up */
+#strip::after{content:"";position:absolute;left:50%;top:6px;width:44px;height:4px;margin-left:-22px;border-radius:999px;pointer-events:none;background:rgba(255,255,255,.28);opacity:.75;transition:transform .25s ease,opacity .25s ease}
+#strip.is-held::after,#strip:active::after,body.sheet-open #strip::after{background:#fff;opacity:1;box-shadow:0 0 8px rgba(255,255,255,.85),0 0 18px rgba(255,255,255,.45);transform:scaleX(1.12)}
+@media (hover:hover){#strip:hover::after{background:#fff;opacity:1;box-shadow:0 0 8px rgba(255,255,255,.85),0 0 18px rgba(255,255,255,.45);transform:scaleX(1.12)}}
+@media (prefers-reduced-motion:reduce){#strip::after{transition:none!important;transform:none!important}}
 .strip button.sheet-grab{position:absolute;left:50%;top:-13px;width:60px;height:22px;margin-left:-30px;padding:0;line-height:20px;background:#2a1f42;color:#fff}
 body.sheet-open .dock .bubble{opacity:0!important;visibility:hidden}
 body.off-strip .strip-sheet{display:none}
@@ -5068,6 +5097,13 @@ body.off-strip .strip-sheet{display:none}
     drag = { id: e.pointerId, y: e.clientY, dy: 0, moved: false };
   };
   strip.addEventListener('pointerdown', down); head.addEventListener('pointerdown', down);
+  // lights the grab line while the strip itself is held
+  const release = () => strip.classList.remove('is-held');
+  strip.addEventListener('pointerdown', e => {
+    if (!e.button && e.isPrimary && !e.target.closest('button,#vizOn,#qRate,[data-qeq]')) strip.classList.add('is-held');
+  });
+  addEventListener('pointerup', release); addEventListener('pointercancel', release); addEventListener('blur', release);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
   addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.dy = drag.y - e.clientY;
@@ -5131,5 +5167,89 @@ body.off-strip .strip-sheet{display:none}
 .intro-gate{font:500 .85rem -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.7);animation:gate-glow 1.4s ease-in-out infinite alternate}
 @keyframes gate-glow{from{opacity:.25}to{opacity:.85}}
 </style>
+<script>
+// ---- Auto-find lyrics: runs once when a new local file or link is loaded ----
+(() => {
+  const sw = $('autoLyToggle'), KEY = 'himusic_auto_lyrics';
+  try { sw.checked = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+  sw.addEventListener('change', () => { try { localStorage.setItem(KEY, sw.checked ? '1' : '0'); } catch (e) {} });
+  lyTxt.addEventListener('input', () => { lyGiven = true; });
+
+  const flat = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const NOISE = /\s*[([{【][^)\]}】]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m\/v|feat|ft)\b[^)\]}】]*[)\]}】]/gi;
+  const FEAT = /\s+(feat|ft)\b\.?\s.*$/i;
+  function cleanQuery(title, artist, fromYouTube) {
+    let a = (artist || '').replace(/\s*-\s*topic$/i, '').replace(/\s*(vevo|official)$/i, '')
+      .replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(FEAT, '').trim();
+    let t = (title || '').replace(NOISE, '').replace(/\s*\|.*$/, '')
+      .replace(/\s+official\s+(music\s+|lyric\s+)?(video|audio)\s*$/i, '').trim();
+    const parts = t.split(/\s+[-–—]\s+/);
+    if (parts.length > 1) {
+      const head = parts[0].replace(FEAT, '').trim(), rest = parts.slice(1).join(' - ');
+      const same = x => !!a && flat(x).replace(/(vevo|official)$/, '') === flat(a);
+      if (same(head)) { a = head; t = rest; }
+      else if (same(rest)) t = head;
+      else if (!a || fromYouTube) { a = head; t = rest; } // uploader isn't the artist
+    }
+    t = t.replace(FEAT, '').replace(/^["“](.*)["”]$/, '$1').trim();
+    return { title: t, artist: a };
+  }
+
+  let seq = 0;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  async function autoFind(mine, epoch) {
+    const before = lyTxt.value;
+    const stale = () => mine !== seq || epoch !== stateEpoch || !sw.checked || stampOn || wBusy || presetLoading || lyTxt.value !== before;
+    // a YouTube title arrives a moment after the link does
+    for (let i = 0; i < 60 && !formVal('fTitle').trim(); i++) { await pause(250); if (stale()) return; }
+    for (let i = 0; i < 16 && !(useAudio && dur() > 0); i++) { await pause(250); if (stale()) return; }
+    const c = cleanQuery(formVal('fTitle'), formVal('fArtist'), srcType === 'youtube');
+    if (stale() || !c.title) return;
+    let hit = null;
+    try {
+      if (c.artist) {
+        const q = { track_name: c.title, artist_name: c.artist };
+        if (useAudio && dur() > 0 && Number.isFinite(dur())) q.duration = Math.round(dur());
+        hit = await lrclib('get', q).catch(() => null);
+      }
+      if (!hasLyrics(hit) && !stale()) {
+        const list = await lrclib('search', { q: (c.title + ' ' + c.artist).trim() }) || [];
+        hit = list.find(r => r.syncedLyrics) || list.find(r => r.plainLyrics);
+      }
+    } catch (e) { console.warn('himusic: auto lyrics', e); }
+    if (stale()) return;
+    if (!hasLyrics(hit)) { showIsland('No lyrics found', 'info'); return; }
+    stateEpoch++;
+    lyTxt.value = hit.syncedLyrics || hit.plainLyrics;
+    lockLyrics();
+    lines = parseLyrics(lyTxt.value);
+    renderLyrics();
+    setLyricOffset(0);
+    showIsland(hit.syncedLyrics ? 'Auto-loaded synced lyrics' : 'Plain lyrics loaded', 'ok');
+  }
+
+  function newTrack() {
+    const given = lyGiven;
+    lyGiven = false;
+    const mine = ++seq;
+    stateEpoch++; // drops any lyrics search still running for the last song
+    if (!sw.checked || given) return;
+    if (stampOn) setStampMode(false, true);
+    // the last song's lyrics must not stay on this one
+    lyTxt.value = ''; delete held.fLyrics;
+    lyBox.classList.remove('has', 'editing'); lyTxt.readOnly = false;
+    lines = []; renderLyrics(); setLyricOffset(0);
+    autoFind(mine, stateEpoch);
+  }
+
+  let picked = null, isNew = false;
+  $('load').addEventListener('click', () => { picked = $('fAudio').files[0] || null; isNew = !!picked && picked !== loadedSong; }, true);
+  $('load').addEventListener('click', () => { if (isNew && loadedSong === picked) newTrack(); isNew = false; });
+  $('linkUse').addEventListener('click', () => {
+    const { source_url: url } = parseLink($('fLink').value);
+    if (url && url === srcUrl) newTrack();
+  });
+})();
+</script>
 </body>
 </html>
