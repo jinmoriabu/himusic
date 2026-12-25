@@ -745,6 +745,7 @@ input,textarea,[contenteditable]:not([contenteditable="false"]){-webkit-user-sel
 <aside id="setSide" role="dialog" aria-modal="true" aria-labelledby="setH" inert>
 <div class="sethead"><h2 id="setH">Settings</h2><button type="button" id="setClose" aria-label="Close settings">✕</button></div>
 <label class="sw"><span>Disc video screen<small>Show video in place of the disc</small></span><input type="checkbox" role="switch" id="discVideo" checked></label>
+<label class="sw"><span>Clean video titles<small>Hide “Official Video” and similar tags</small></span><input type="checkbox" role="switch" id="cleanTitles" checked></label>
 <label class="sl"><span>Glass opacity<b id="uiOpacityV">72%</b></span><input type="range" id="uiOpacity" min="0" max="100" step="1" value="72"></label>
 <label class="sw"><span>Library</span><input type="checkbox" role="switch" id="showLib" checked></label>
 <label class="sw"><span>Queue</span><input type="checkbox" role="switch" id="showQ" checked></label>
@@ -3849,6 +3850,7 @@ const PROXY = {
 };
 
 function detachLink() {
+  rawNote(); announced = '';
   fadeCancel(); // restore the volume before it is copied over
   ytGen++; clearInterval(ytTick);
   if (ytOn) {
@@ -3905,6 +3907,37 @@ function attachVideo() {
   el.src = srcUrl;
 }
 
+// ---- video title cleanup ----
+const NOISE = /\s*[([{【]\s*(?:(?:official\b|feat\b|ft\b|with\b)[^)\]}】]*|(?:lyrics?|music)(?: video)?|visuali[sz]er|audio|hd|4k|mv|m\/v|live|(?:\d{4} )?remaster(?:ed)?(?: \d{4})?)\s*[)\]}】]/gi;
+function cleanYouTubeMetadata(rawTitle, rawAuthor) {
+  const raw = String(rawTitle || '').trim(), channel = String(rawAuthor || '').trim();
+  const artistName = n => n.replace(/\s*(?:-\s*topic|vevo|\bofficial|\brecords)\s*$/i, '').trim() || n;
+  const tidy = t => t.replace(NOISE, '')
+    .replace(/\s+[-–—|]\s+(?:official(?: (?:music |lyric )?(?:video|audio))?|lyrics?(?: video)?|(?:\d{4} )?remaster(?:ed)?(?: \d{4})?)\s*$/i, '')
+    .replace(/\s+(?:ft|feat)\b\.?\s.*?(?=\s+[-–—|:]\s+|$)/i, '') // bare "with" stays: it is often part of a song name
+    .replace(/\s{2,}/g, ' ').trim();
+  let title = tidy(raw) || raw, artist = artistName(channel);
+  const key = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const m = title.match(/^(.+?)\s+[-–—|:]\s+(.+)$/);
+  // "Artist - Song", unless a Topic channel (its titles are already just the song)
+  if (m && !/-\s*topic$/i.test(channel) && (!channel || /vevo$|\bofficial\b|\brecords$/i.test(channel) || key(m[1]) === key(artist))) {
+    artist = m[1].trim(); title = m[2].trim();
+  }
+  return { title: title.replace(/^["“](.+)["”]$/, '$1'), artist };
+}
+let cleanTitles = true, rawMeta = null, announced = '';
+try { cleanTitles = localStorage.getItem('himusic_clean_titles') !== '0'; } catch (e) {}
+const tidyMeta = (title, author) => cleanTitles ? cleanYouTubeMetadata(title, author) : { title, artist: author };
+function rawNote(title, author) {
+  rawMeta = title ? { title, author: author || '' } : null;
+  const tip = rawMeta ? 'Original: ' + title + (author ? ' · Channel: ' + author : '') : '';
+  $('title').title = $('artist').title = tip;
+}
+function announceTrack() {
+  const text = [$('title').textContent, $('artist').textContent.trim()].filter(Boolean).join(' · ');
+  if (text !== announced) showIsland(announced = text, 'info');
+}
+
 function attachLink() {
   useAudio = true;
   if (srcType === 'video') { attachVideo(); return; }
@@ -3918,7 +3951,9 @@ function attachLink() {
   // The video's title can arrive after onReady, so this also runs when playback starts. It never replaces a typed title.
   const useYtTitle = () => {
     const data = yt && yt.getVideoData && (yt.getVideoData() || {});
-    const name = (data.title || '').trim(), author = (data.author || '').trim();
+    const rawName = (data.title || '').trim(), rawBy = (data.author || '').trim();
+    if (rawName) rawNote(rawName, rawBy);
+    const { title: name, artist: author } = tidyMeta(rawName, rawBy);
     const curTitle = $('fTitle').value.trim();
     if (!name || !['', 'Your song title'].includes(curTitle)) return false;
     delete held.fTitle; delete held.fArtist;
@@ -3929,6 +3964,7 @@ function attachLink() {
     }
     const curArtist = $('fArtist').value.trim();
     document.title = name + (curArtist ? ' · ' + curArtist : '');
+    updateMediaSession(); announceTrack();
     return true;
   };
   audio.removeAttribute('src'); audio.load();
@@ -4788,10 +4824,16 @@ body #pop :is(input:not([type=range],[type=checkbox],[type=radio],[type=file]),t
 #setBtn:focus-visible,#setClose:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .deck-video{position:absolute;left:-9999px;top:0;width:320px;height:200px}
 #stage.vid-deck .deck{display:none}
+.vid-head{display:none;align-items:center;justify-content:flex-end;gap:6px;width:min(100%,460px);margin:0 auto 8px}
+#stage.has-vid .vid-head{display:flex}
+#vidKind{margin-right:auto;font-size:.72rem;padding:2px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+.vid-head .chip[hidden]{display:none}
+#stage.vid-deck.vid-fit .deck-video iframe{transform:none}
 #stage.vid-deck .deck-video{position:relative;left:auto;width:min(100%,460px);height:auto;aspect-ratio:16/9;min-height:200px;margin:0 auto 24px;border-radius:14px;overflow:hidden;background:#000}
-/* YouTube takes no taps (himusic's controls drive it) and is zoomed to crop the edges */
-#stage.vid-deck .deck-video iframe{pointer-events:none;transform:scale(1.22);transform-origin:center center}
-#stage.vid-deck .deck-video[role="button"]{cursor:pointer}
+/* the video screen takes no taps (himusic's controls drive it); YouTube is zoomed to crop the edges */
+#stage.vid-deck .deck-video,#stage.vid-deck .deck-video *{pointer-events:none!important}
+#stage.vid-deck .deck-video iframe{transform:scale(1.22);transform-origin:center center}
+
 .deck-video::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;pointer-events:none;background:linear-gradient(transparent,rgba(18,14,28,.85))}
 .deck-video #ytBox{position:static;width:100%;height:100%;border-radius:0}
 .deck-video iframe{display:block;width:100%;height:100%;border:0}
@@ -4806,25 +4848,41 @@ body:has(#stage.vid-deck.playing) :is(.panel,.strip),body:has(#stage.vid-deck.pl
   const stage = $('stage'), box = document.createElement('div'), toggle = $('discVideo');
   box.className = 'deck-video';
   stage.querySelector('.deck').after(box);
+  const head = document.createElement('div');
+  head.className = 'vid-head';
+  head.innerHTML = '<span id="vidKind"></span><button type="button" class="chip" id="vidMode"></button><button type="button" class="chip" id="vidFit"></button>';
+  box.before(head);
+  const [kind, mode, fit] = head.children;
+  let fill = true;
+  try { fill = localStorage.getItem('himusic_video_fit') !== '1'; } catch (e) {}
+  const paintFit = () => { stage.classList.toggle('vid-fit', !fill); fit.textContent = fill ? 'Fit' : 'Fill'; fit.setAttribute('aria-label', fill ? 'Show the whole picture' : 'Zoom to fill'); };
+  paintFit();
+  fit.addEventListener('click', () => { fill = !fill; paintFit(); try { localStorage.setItem('himusic_video_fit', fill ? '0' : '1'); } catch (e) {} });
+  mode.addEventListener('click', () => { toggle.checked = !toggle.checked; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
+  const clean = $('cleanTitles');
+  clean.checked = cleanTitles;
+  clean.addEventListener('change', () => {
+    const before = rawMeta && tidyMeta(rawMeta.title, rawMeta.author);
+    cleanTitles = clean.checked;
+    try { localStorage.setItem('himusic_clean_titles', cleanTitles ? '1' : '0'); } catch (e) {}
+    // only swap a title that was filled in automatically, never a typed one
+    if (before && $('fTitle').value === before.title) { const c = tidyMeta(rawMeta.title, rawMeta.author); show(c.title, $('fArtist').value === before.artist ? c.artist : $('fArtist').value); }
+  });
   box.append(ytBox); // moved once, before any player exists, so it never reloads
   let failed = false, seq = 0;
   const sync = () => {
     const video = ytOn && (srcType === 'youtube' || srcType === 'video');
     stage.classList.toggle('has-vid', video);
     stage.classList.toggle('vid-deck', video && toggle.checked && !failed);
+    box.inert = stage.classList.contains('vid-deck');
+    const on = stage.classList.contains('vid-deck');
+    kind.textContent = /\b(?:official (?:music )?video|mv)\b/i.test(rawMeta ? rawMeta.title : '') ? 'MV' : 'Video';
+    mode.textContent = on ? 'Audio Only' : 'Video';
+    mode.hidden = failed; fit.hidden = !on || srcType !== 'youtube';
     ytShow.hidden = !(video && !toggle.checked && !failed);
     ytShow.textContent = 'Show video';
-    // a YouTube picture is a play/pause button; a direct video file keeps its own controls
-    const tap = video && srcType === 'youtube' && toggle.checked && !failed;
-    if (tap) { box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Play or pause video'); }
-    else ['tabindex', 'role', 'aria-label'].forEach(a => box.removeAttribute(a));
   };
-  box.addEventListener('click', () => { if (box.getAttribute('role') === 'button') setPlaying(!playing()); });
-  box.addEventListener('keydown', e => {
-    if (box.getAttribute('role') !== 'button' || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault(); e.stopPropagation(); // so a page-wide space shortcut can't toggle it back
-    if (!e.repeat) setPlaying(!playing());
-  });
+  new MutationObserver(() => sync()).observe($('title'), { attributes: true, attributeFilter: ['title'] });
   const baseAttach = attachLink, baseDetach = detachLink;
   attachLink = () => { failed = false; baseAttach(); sync(); };
   detachLink = () => { baseDetach(); failed = false; sync(); };
@@ -4846,7 +4904,7 @@ body:has(#stage.vid-deck.playing) :is(.panel,.strip),body:has(#stage.vid-deck.pl
   async function youtube(url, stale) {
     fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url))
       .then(r => r.ok ? r.json() : null)
-      .then(m => { if (m && !stale()) show(m.title || '', m.author_name || ''); })
+      .then(m => { if (m && !stale()) { rawNote(m.title, m.author_name); const c = tidyMeta(m.title || '', m.author_name || ''); show(c.title, c.artist); announceTrack(); } })
       .catch(() => {}); // the player's own title still fills in
     for (const size of ['maxresdefault', 'hqdefault']) {
       const src = 'https://i.ytimg.com/vi/' + ytId(url) + '/' + size + '.jpg';
